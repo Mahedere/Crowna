@@ -80,6 +80,64 @@ const SLOT_TYPES = ["CURRENT", "NEXT", "UPCOMING"];
 const SLOT_LABELS = { CURRENT: "Current", NEXT: "Next", UPCOMING: "Upcoming" };
 const GOAL_LABELS = { growth: "Growth & Length Retention", moisture: "Moisture & Hydration", definition: "Definition & Volume", protection: "Protection (Low Manipulation)" };
 
+/* ---------- Photos ---------- */
+
+const STYLE_IMAGES = {
+  "knotless-braids": "https://media.lovelyish.com/wp-content/uploads/2026/04/Knotless-Box-Braids-4.jpg",
+  "fulani-braids": "https://un-ruly.com/wp-content/uploads/2021/11/Fulani-Braids-Yeluchi-by-Un-ruly.jpg",
+  "classic-box-braids": "https://media.lovelyish.com/wp-content/uploads/2026/04/Knotless-Box-Braids-4.jpg",
+  "cornrows": "https://mardingezituru.com/wp-content/uploads/2025/09/feed-in-cornrows-to-three-strand-braids-sleek-protective-style-for-natural-hair.webp",
+  "boho-braids": "https://media.boldhairstyles.com/2026/04/layered-boho-box-braids-face-framing-portrait-69f21d40f39b0.webp",
+  "stitch-braids": "https://mardingezituru.com/wp-content/uploads/2025/09/feed-in-cornrows-to-three-strand-braids-sleek-protective-style-for-natural-hair.webp",
+  "mini-braids": "https://un-ruly.com/wp-content/uploads/2021/11/Fulani-Braids-Yeluchi-by-Un-ruly.jpg",
+  "goddess-braids": "https://media.boldhairstyles.com/2026/04/layered-boho-box-braids-face-framing-portrait-69f21d40f39b0.webp",
+  "twist-out": "https://media.lovelyish.com/wp-content/uploads/2026/04/Overnight-Twist-Out-on-Long-Natural-Hair.jpg",
+  "wash-and-go": "https://media.lovelyish.com/wp-content/uploads/2026/04/Overnight-Twist-Out-on-Long-Natural-Hair.jpg",
+  "silk-press": "https://www.allthingsmarie.com/wp-content/uploads/2022/04/what-is-a-silk-press-on-natural-hair-1000x580.jpg",
+  "bantu-knots": "https://i.pinimg.com/originals/20/b1/fd/20b1fd2fda82953488f1073ff4ba9ce8.jpg",
+  "afro-puff": "https://i.pinimg.com/originals/91/32/55/9132554e31c65373cf049b313316bee0.jpg",
+  "flat-twist-out": "https://media.lovelyish.com/wp-content/uploads/2026/04/Overnight-Twist-Out-on-Long-Natural-Hair.jpg",
+  "rod-set": "https://i.pinimg.com/originals/91/32/55/9132554e31c65373cf049b313316bee0.jpg",
+  "tapered-cut": "https://i.pinimg.com/originals/91/32/55/9132554e31c65373cf049b313316bee0.jpg",
+  "styled-loc-bun": "https://media.hairtical.com/2026/03/dread-updo-bun-69bcaf9ccf75a.webp",
+  "starter-locs": "https://media.hairtical.com/2026/03/dread-updo-bun-69bcaf9ccf75a.webp",
+  "faux-locs": "https://afrochicbeauty.com/wp-content/uploads/2023/10/jumbo-faux-locs-bun.jpg",
+  "loc-petal-bun": "https://media.hairtical.com/2026/03/dread-updo-bun-69bcaf9ccf75a.webp",
+  "passion-twists": "https://media.hairtical.com/2026/03/passion-twists-protective-style-extensions-69bbef67923e0.webp",
+  "crochet-braids": "https://media.lovelyish.com/wp-content/uploads/2026/04/Knotless-Box-Braids-4.jpg",
+  "senegalese-twists": "https://www.astridandluna.com/assets/style-senegalese-Dwmg2DZ6.jpg",
+  "wig-install": "https://www.allthingsmarie.com/wp-content/uploads/2022/04/what-is-a-silk-press-on-natural-hair-1000x580.jpg"
+};
+
+function styleImage(style) {
+  return STYLE_IMAGES[style.id] || STYLE_IMAGES["knotless-braids"];
+}
+
+function photoFigure(style, badgeText) {
+  const fig = el("figure", "style-photo");
+  const img = document.createElement("img");
+  img.src = styleImage(style);
+  img.alt = style.name + " hairstyle photo";
+  img.loading = "lazy";
+  img.addEventListener("error", () => img.remove());
+  fig.appendChild(img);
+  fig.appendChild(el("figcaption", "photo-badge", badgeText || style.category));
+  return fig;
+}
+
+function heroCollage() {
+  const wrap = el("div", "hero-collage");
+  ["knotless-braids", "twist-out", "styled-loc-bun"].forEach((id) => {
+    const style = styleById(id);
+    const img = document.createElement("img");
+    img.src = styleImage(style);
+    img.alt = style.name + " hairstyle photo";
+    img.addEventListener("error", () => img.remove());
+    wrap.appendChild(img);
+  });
+  return wrap;
+}
+
 /* ---------- State ---------- */
 
 const STORAGE_KEY = "crowna-v2";
@@ -281,6 +339,13 @@ function closeModal() {
 function openStyleDetail(style, contextSlot) {
   const { score, why } = matchFor(style);
   openModal((body) => {
+    const hero = el("div", "modal-photo");
+    const heroImg = document.createElement("img");
+    heroImg.src = styleImage(style);
+    heroImg.alt = style.name + " hairstyle photo";
+    heroImg.addEventListener("error", () => heroImg.remove());
+    hero.appendChild(heroImg);
+    body.appendChild(hero);
     const title = el("h2", null, style.name);
     title.id = "modal-title";
     body.appendChild(title);
@@ -330,10 +395,18 @@ function openSlotOptions(slotType) {
     const list = el("div", "option-list");
     options.forEach(({ style, score, why }) => {
       const item = el("div", "option-item");
-      item.appendChild(el("h3", null, style.name + (style.id === currentId ? " (current pick)" : "")));
-      item.appendChild(metaRow(style));
-      item.appendChild(matchRow(score));
-      item.appendChild(el("p", "why", why));
+      const thumb = document.createElement("img");
+      thumb.className = "option-thumb";
+      thumb.src = styleImage(style);
+      thumb.alt = style.name + " hairstyle photo";
+      thumb.loading = "lazy";
+      thumb.addEventListener("error", () => thumb.remove());
+      item.appendChild(thumb);
+      const main = el("div", "option-main");
+      main.appendChild(el("h3", null, style.name + (style.id === currentId ? " (current pick)" : "")));
+      main.appendChild(metaRow(style));
+      main.appendChild(matchRow(score));
+      main.appendChild(el("p", "why", why));
       const actions = el("div", "card-actions");
       const choose = el("button", "btn btn-primary btn-small", "Choose this");
       choose.type = "button";
@@ -343,7 +416,8 @@ function openSlotOptions(slotType) {
       details.addEventListener("click", () => openStyleDetail(style, slotType));
       actions.appendChild(choose);
       actions.appendChild(details);
-      item.appendChild(actions);
+      main.appendChild(actions);
+      item.appendChild(main);
       list.appendChild(item);
     });
     body.appendChild(list);
@@ -360,9 +434,13 @@ function renderOnboarding() {
   card.innerHTML = "";
 
   if (onboardingStep === -1) {
+    card.appendChild(heroCollage());
     card.appendChild(el("p", "eyebrow", "Welcome to Crowna"));
     card.appendChild(el("h1", null, "Your hair, your crown."));
     card.appendChild(el("p", "lede", "Never worry about what hairstyle to do next. Answer a few questions and Crowna builds your personalised schedule."));
+    const tags = el("div", "hero-tags");
+    ["Braids", "Natural", "Locs", "Protective"].forEach((t) => tags.appendChild(el("span", "pill", t)));
+    card.appendChild(tags);
     const actions = el("div", "onboarding-actions");
     const start = el("button", "btn btn-primary", "Start my profile");
     start.type = "button";
@@ -535,6 +613,7 @@ function renderPlanner() {
     timeline.appendChild(seg);
 
     const card = el("article", "slot-card");
+    card.appendChild(photoFigure(style, SLOT_LABELS[slot.type]));
     card.appendChild(el("p", "slot-type", SLOT_LABELS[slot.type] + (slot.status === "active" ? " · Active" : " · Planned")));
     card.appendChild(el("h3", null, style.name));
     card.appendChild(el("p", "slot-dates", fmtDate(new Date(slot.startDate)) + " – " + fmtDate(new Date(slot.endDate)) + " · " + style.durationLabel));
@@ -559,6 +638,7 @@ function renderPlanner() {
 function styleCard(style) {
   const { score, why } = matchFor(style);
   const card = el("article", "style-card");
+  card.appendChild(photoFigure(style));
   card.appendChild(el("h3", null, style.name));
   card.appendChild(metaRow(style));
   card.appendChild(matchRow(score));
@@ -593,6 +673,7 @@ function renderTutorials() {
   grid.innerHTML = "";
   STYLES.filter((s) => s.hasTutorial).forEach((style) => {
     const card = el("article", "style-card");
+    card.appendChild(photoFigure(style, "Tutorial"));
     card.appendChild(el("h3", null, style.name));
     card.appendChild(metaRow(style));
     card.appendChild(el("p", null, "Time: " + style.tutorial.time + " · Difficulty: " + style.tutorial.difficulty));
@@ -613,6 +694,16 @@ function renderHistory() {
   $("history-empty").hidden = state.history.length > 0;
   state.history.forEach((entry, index) => {
     const item = el("div", "history-item");
+    const pastStyle = styleById(entry.styleId);
+    if (pastStyle) {
+      const thumb = document.createElement("img");
+      thumb.className = "history-thumb";
+      thumb.src = styleImage(pastStyle);
+      thumb.alt = entry.styleName + " hairstyle photo";
+      thumb.loading = "lazy";
+      thumb.addEventListener("error", () => thumb.remove());
+      item.appendChild(thumb);
+    }
     item.appendChild(el("h3", null, entry.styleName));
     item.appendChild(el("time", null, entry.category + " · " + fmtDate(new Date(entry.startDate)) + " – " + fmtDate(new Date(entry.endDate))));
     const row = el("div", "rating-row");
@@ -724,6 +815,16 @@ document.querySelectorAll(".chip").forEach((chip) => {
   });
 });
 $("library-search").addEventListener("input", (e) => { librarySearch = e.target.value; renderLibrary(); });
+function syncThemeToggle() {
+  $("theme-toggle").textContent = document.documentElement.dataset.theme === "dark" ? "Light" : "Dark";
+}
+$("theme-toggle").addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("crowna-theme", next); } catch (e) { /* ignore */ }
+  syncThemeToggle();
+});
+syncThemeToggle();
 $("complete-current").addEventListener("click", completeCurrentStyle);
 $("retake-quiz").addEventListener("click", startRetake);
 $("brand-link").addEventListener("click", (e) => { e.preventDefault(); if (state.schedule.length) { renderMain(); switchTab("planner"); } });
