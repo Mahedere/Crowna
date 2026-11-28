@@ -1,164 +1,742 @@
 "use strict";
 
+/* ---------- Data ---------- */
+
 const STYLES = [
-  { name: "Knotless Braids", category: "Braids", weeks: "4–6 weeks", maintenance: "low", budget: "medium", vibe: ["protective", "glam"], lengths: ["medium", "long"], faces: ["oval", "round", "heart", "long", "square"], blurb: "Gentle on edges, versatile, and easy to style up or down." },
-  { name: "Box Braids", category: "Braids", weeks: "4–6 weeks", maintenance: "low", budget: "low", vibe: ["protective", "bold"], lengths: ["medium", "long", "short"], faces: ["oval", "round", "square", "heart"], blurb: "The classic protective staple with endless length and colour options." },
-  { name: "Passion Twists", category: "Protective", weeks: "3–5 weeks", maintenance: "low", budget: "medium", vibe: ["protective", "natural"], lengths: ["medium", "long"], faces: ["oval", "heart", "long", "round"], blurb: "Soft, springy twists with a boho finish that frames the face beautifully." },
-  { name: "Faux Locs", category: "Locs", weeks: "4–6 weeks", maintenance: "low", budget: "medium", vibe: ["bold", "protective"], lengths: ["medium", "long"], faces: ["oval", "square", "long", "heart"], blurb: "All the loc look with none of the commitment — lightweight and striking." },
-  { name: "Starter Locs", category: "Locs", weeks: "Permanent journey", maintenance: "medium", budget: "low", vibe: ["natural", "bold"], lengths: ["short", "medium", "long"], faces: ["oval", "round", "square", "heart", "long"], blurb: "Begin your loc journey and watch your crown evolve over time." },
-  { name: "Twist-Out", category: "Natural", weeks: "3–5 days", maintenance: "high", budget: "low", vibe: ["natural"], lengths: ["short", "medium", "long"], faces: ["oval", "round", "heart"], blurb: "Defined, fluffy curls straight from your own hair — no added hair needed." },
-  { name: "Wash and Go", category: "Natural", weeks: "3–7 days", maintenance: "high", budget: "low", vibe: ["natural"], lengths: ["short", "medium", "long"], faces: ["oval", "heart", "round"], blurb: "Your curls in their purest form, defined with gel and confidence." },
-  { name: "Silk Press", category: "Natural", weeks: "1–2 weeks", maintenance: "high", budget: "medium", vibe: ["glam"], lengths: ["medium", "long"], faces: ["oval", "long", "square", "heart"], blurb: "Sleek, bouncy, straight hair with a healthy shine — no chemicals." },
-  { name: "Cornrows", category: "Braids", weeks: "2–3 weeks", maintenance: "low", budget: "low", vibe: ["protective", "bold"], lengths: ["short", "medium", "long"], faces: ["oval", "round", "square", "long"], blurb: "Sleek braided rows that work solo or as a base for wigs and weaves." },
-  { name: "Bantu Knots", category: "Protective", weeks: "1–2 weeks", maintenance: "medium", budget: "low", vibe: ["bold", "natural"], lengths: ["medium", "long"], faces: ["oval", "heart", "round"], blurb: "A timeless statement style that doubles as a curl set when released." },
-  { name: "Lace Front Wig", category: "Wigs", weeks: "Daily wear", maintenance: "medium", budget: "high", vibe: ["glam", "bold"], lengths: ["short", "medium", "long"], faces: ["oval", "round", "square", "heart", "long"], blurb: "Switch your whole look in minutes while your hair rests underneath." },
-  { name: "Crochet Braids", category: "Protective", weeks: "3–4 weeks", maintenance: "low", budget: "low", vibe: ["protective", "natural"], lengths: ["medium", "long"], faces: ["oval", "round", "heart", "long"], blurb: "Quick to install, gentle on your hair, and full of volume." }
+  { id: "knotless-braids", name: "Knotless Box Braids", category: "Braids", description: "Tension-free, natural-looking braids that start with your own hair. Lightweight and incredibly versatile for styling.", durationLabel: "4–6 weeks", durationDays: 35, maintenance: "Low", hairTypes: ["Coily", "Curly", "Wavy"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Round", "Heart"], lengths: ["Medium", "Long"], occasions: ["Everyday", "Vacation"], goals: ["protection", "growth"], hasTutorial: false },
+  { id: "fulani-braids", name: "Fulani Braids", category: "Braids", description: "A mix of cornrows braided front-to-back with some braided in the opposite direction, often adorned with beads.", durationLabel: "3–5 weeks", durationDays: 28, maintenance: "Low", hairTypes: ["Coily", "Curly"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Round", "Square"], lengths: ["Medium", "Long"], occasions: ["Everyday", "Festival"], goals: ["protection", "definition"], hasTutorial: false },
+  { id: "classic-box-braids", name: "Classic Box Braids", category: "Braids", description: "The timeless protective staple with endless length, size, and colour options.", durationLabel: "4–6 weeks", durationDays: 35, maintenance: "Low", hairTypes: ["Coily", "Curly", "Wavy"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Round", "Square", "Heart"], lengths: ["Short", "Medium", "Long"], occasions: ["Everyday", "Vacation"], goals: ["protection", "growth"], hasTutorial: false },
+  { id: "cornrows", name: "Feed-In Cornrows", category: "Braids", description: "Sleek braided rows that work solo or as a base for wigs and weaves, with a natural hairline finish.", durationLabel: "2–3 weeks", durationDays: 18, maintenance: "Low", hairTypes: ["Coily", "Curly"], textures: ["Fine", "Medium", "Thick"], faceShapes: ["Oval", "Round", "Square", "Oblong"], lengths: ["Short", "Medium", "Long"], occasions: ["Everyday", "Work"], goals: ["protection"], hasTutorial: true, tutorial: { time: "2–3 hours", difficulty: "Intermediate", tools: ["Rat-tail comb", "Braiding hair", "Edge control", "Hair clips"], steps: ["Wash, deep condition, and blow-dry hair straight for clean parts.", "Part hair into rows with a rat-tail comb, keeping parts even.", "Start each row with a small section of your own hair, then feed in braiding hair gradually for a flat, natural start.", "Braid down to the ends and seal with hot water if using synthetic hair.", "Lay edges and wrap with a silk scarf for 15 minutes to set."] } },
+  { id: "boho-braids", name: "Boho Braids", category: "Braids", description: "Knotless braids with loose curly pieces throughout for a soft, romantic, undone finish.", durationLabel: "3–4 weeks", durationDays: 25, maintenance: "Medium", hairTypes: ["Coily", "Curly", "Wavy"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Heart", "Round"], lengths: ["Medium", "Long"], occasions: ["Vacation", "Festival"], goals: ["definition", "protection"], hasTutorial: false },
+  { id: "stitch-braids", name: "Stitch Braids", category: "Braids", description: "Crisp, defined cornrows with clean horizontal lines for a polished, modern look.", durationLabel: "2–3 weeks", durationDays: 18, maintenance: "Low", hairTypes: ["Coily", "Curly"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Square", "Diamond"], lengths: ["Short", "Medium", "Long"], occasions: ["Work", "Everyday"], goals: ["protection"], hasTutorial: false },
+  { id: "mini-braids", name: "Mini Braids", category: "Braids", description: "Small braids using only your own hair — lightweight, flexible, and great for length retention.", durationLabel: "2–4 weeks", durationDays: 21, maintenance: "Medium", hairTypes: ["Coily", "Curly"], textures: ["Fine", "Medium", "Thick"], faceShapes: ["Oval", "Round", "Heart", "Oblong"], lengths: ["Medium", "Long"], occasions: ["Everyday"], goals: ["growth", "protection"], hasTutorial: true, tutorial: { time: "3–5 hours", difficulty: "Beginner friendly", tools: ["Leave-in conditioner", "Hair clips", "Wide-tooth comb"], steps: ["Start on clean, detangled, stretched hair.", "Section hair into small squares and clip the rest away.", "Apply leave-in to each section and braid three-strand style to the ends.", "Twirl ends with a little water or gel to seal.", "Moisturise braids every few days with a light spray."] } },
+  { id: "goddess-braids", name: "Goddess Braids", category: "Braids", description: "Thick, elegant cornrows that frame the face like a crown — bold and regal.", durationLabel: "2–3 weeks", durationDays: 18, maintenance: "Low", hairTypes: ["Coily", "Curly", "Wavy"], textures: ["Thick", "Medium"], faceShapes: ["Oval", "Heart", "Diamond"], lengths: ["Medium", "Long"], occasions: ["Wedding", "Festival", "Work"], goals: ["protection", "definition"], hasTutorial: false },
+
+  { id: "twist-out", name: "Defined Twist Out", category: "Natural", description: "A beautiful, bouncy style achieved by two-strand twisting damp hair and unraveling once fully dry.", durationLabel: "3–7 days", durationDays: 5, maintenance: "Medium", hairTypes: ["Coily", "Curly"], textures: ["Fine", "Medium", "Thick"], faceShapes: ["Oval", "Square", "Oblong"], lengths: ["Short", "Medium", "Long"], occasions: ["Everyday", "Work"], goals: ["definition", "moisture"], hasTutorial: true, tutorial: { time: "45–60 minutes + drying", difficulty: "Beginner friendly", tools: ["Leave-in conditioner", "Twisting cream or gel", "Hair clips"], steps: ["Start on freshly washed, damp, detangled hair.", "Apply leave-in, then work in sections of two-strand twists.", "Smooth each twist with cream or gel for definition.", "Let twists dry completely — overnight or under a dryer.", "Unravel gently with a little oil on your fingers and fluff at the roots."] } },
+  { id: "wash-and-go", name: "Wash and Go", category: "Natural", description: "Rock your natural curl pattern defined with gel or styling cream for maximum volume and bounce.", durationLabel: "3–5 days", durationDays: 4, maintenance: "High", hairTypes: ["Coily", "Curly", "Wavy"], textures: ["Fine", "Medium", "Thick"], faceShapes: ["Oval", "Round", "Oblong", "Square"], lengths: ["Short", "Medium", "Long"], occasions: ["Everyday"], goals: ["definition", "moisture"], hasTutorial: true, tutorial: { time: "30–45 minutes", difficulty: "Beginner friendly", tools: ["Leave-in conditioner", "Curl gel", "Spray bottle"], steps: ["Wash and condition, leaving hair soaking wet.", "Apply leave-in in sections, then rake gel through small sections.", "Scrunch upward to encourage curl clumps.", "Dry with a diffuser or air-dry without touching.", "Scrunch out any gel cast with a drop of oil once dry."] } },
+  { id: "silk-press", name: "Silk Press", category: "Natural", description: "Sleek, bouncy, straight hair with a healthy shine — heat styling without chemicals.", durationLabel: "1–2 weeks", durationDays: 10, maintenance: "High", hairTypes: ["Coily", "Curly", "Wavy"], textures: ["Fine", "Medium", "Thick"], faceShapes: ["Oval", "Oblong", "Square", "Heart"], lengths: ["Medium", "Long"], occasions: ["Work", "Wedding"], goals: ["definition"], hasTutorial: true, tutorial: { time: "1.5–2.5 hours", difficulty: "Intermediate", tools: ["Clarifying shampoo", "Deep conditioner", "Heat protectant", "Blow dryer", "Flat iron"], steps: ["Clarify, then deep condition for at least 20 minutes.", "Apply heat protectant and blow-dry in sections until fully dry.", "Flat-iron small sections with one slow pass each.", "Wrap hair at night with a silk scarf to keep it sleek.", "Avoid water and heavy products until wash day."] } },
+  { id: "bantu-knots", name: "Bantu Knots", category: "Natural", description: "A timeless statement style that doubles as a curl set when released.", durationLabel: "1–2 weeks", durationDays: 10, maintenance: "Medium", hairTypes: ["Coily", "Curly"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Heart", "Round"], lengths: ["Medium", "Long"], occasions: ["Festival", "Everyday"], goals: ["definition", "protection"], hasTutorial: true, tutorial: { time: "45–60 minutes", difficulty: "Beginner friendly", tools: ["Leave-in conditioner", "Styling cream", "Hair clips"], steps: ["Start on damp, detangled hair and section into squares.", "Apply leave-in and cream to each section.", "Twist the section, then coil it around itself into a knot.", "Tuck or pin the end under the knot.", "Wear as knots, or unravel when dry for a defined curl-out."] } },
+  { id: "afro-puff", name: "Afro Puff", category: "Natural", description: "A joyful, voluminous puff that celebrates your natural texture with minimal fuss.", durationLabel: "1–3 days", durationDays: 2, maintenance: "Medium", hairTypes: ["Coily", "Curly"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Round", "Heart"], lengths: ["Medium", "Long"], occasions: ["Everyday"], goals: ["definition"], hasTutorial: true, tutorial: { time: "15 minutes", difficulty: "Beginner friendly", tools: ["Spray bottle", "Gel or edge control", "Hair tie or band"], steps: ["Mist hair lightly and smooth the perimeter with gel.", "Brush hair upward toward the crown.", "Secure with a band, adjusting tightness for comfort.", "Fluff the puff with your fingers for volume."] } },
+  { id: "flat-twist-out", name: "Flat Twist Out", category: "Natural", description: "Defined waves with extra root stretch, created from flat twists worn overnight.", durationLabel: "3–6 days", durationDays: 5, maintenance: "Medium", hairTypes: ["Coily", "Curly"], textures: ["Fine", "Medium", "Thick"], faceShapes: ["Oval", "Square", "Oblong"], lengths: ["Short", "Medium", "Long"], occasions: ["Work", "Everyday"], goals: ["definition", "moisture"], hasTutorial: true, tutorial: { time: "40 minutes + drying", difficulty: "Intermediate", tools: ["Leave-in conditioner", "Twisting butter", "Rat-tail comb"], steps: ["Part damp hair into rows.", "Flat-twist each row from front to back, adding hair as you go.", "Twist the loose ends into two-strand twists.", "Dry fully, then unravel and separate gently.", "Fluff roots with a pick for volume."] } },
+  { id: "rod-set", name: "Flexi Rod Set", category: "Natural", description: "Bouncy, uniform curls with a salon finish — no heat required.", durationLabel: "4–7 days", durationDays: 6, maintenance: "Medium", hairTypes: ["Coily", "Curly", "Wavy"], textures: ["Fine", "Medium"], faceShapes: ["Oval", "Heart", "Round"], lengths: ["Short", "Medium", "Long"], occasions: ["Wedding", "Work"], goals: ["definition"], hasTutorial: true, tutorial: { time: "1 hour + drying", difficulty: "Intermediate", tools: ["Flexi rods", "Setting foam", "Leave-in conditioner"], steps: ["Apply leave-in and foam to damp, detangled hair.", "Wrap small sections around flexi rods, rolling upward.", "Dry completely under a dryer or overnight.", "Remove rods gently and separate curls with oiled fingers.", "Pin curls at night to keep the set fresh."] } },
+  { id: "tapered-cut", name: "Tapered Natural Cut", category: "Natural", description: "A chic shaped cut with shorter sides and length on top for effortless definition.", durationLabel: "Ongoing (trim monthly)", durationDays: 30, maintenance: "Medium", hairTypes: ["Coily", "Curly"], textures: ["Fine", "Medium", "Thick"], faceShapes: ["Oval", "Heart", "Diamond"], lengths: ["Short"], occasions: ["Everyday", "Work"], goals: ["definition"], hasTutorial: false },
+
+  { id: "styled-loc-bun", name: "Styled Loc Bun", category: "Locs", description: "An elegant updo that gathers locs into a neat high or low bun, perfect for keeping hair off your neck.", durationLabel: "1–2 weeks", durationDays: 10, maintenance: "Low", hairTypes: ["Coily"], textures: ["Thick"], faceShapes: ["Oval", "Heart", "Diamond"], lengths: ["Medium", "Long"], occasions: ["Work", "Wedding"], goals: ["protection"], hasTutorial: true, tutorial: { time: "20 minutes", difficulty: "Beginner friendly", tools: ["Loc tie or band", "Loc jewellery (optional)"], steps: ["Gather locs at your preferred height.", "Wrap locs around the base to form a bun.", "Tuck ends in and secure with a loc tie.", "Add cuffs or wraps for a finishing touch."] } },
+  { id: "starter-locs", name: "Starter Locs", category: "Locs", description: "Begin your loc journey with coils or two-strand twists and watch your crown evolve.", durationLabel: "Permanent journey", durationDays: 90, maintenance: "Medium", hairTypes: ["Coily", "Curly"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Round", "Square", "Heart", "Oblong"], lengths: ["Short", "Medium", "Long"], occasions: ["Everyday"], goals: ["growth", "protection"], hasTutorial: false },
+  { id: "faux-locs", name: "Faux Locs", category: "Locs", description: "All the loc look with none of the commitment — lightweight and striking.", durationLabel: "4–6 weeks", durationDays: 35, maintenance: "Low", hairTypes: ["Coily", "Curly", "Wavy"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Square", "Oblong", "Heart"], lengths: ["Medium", "Long"], occasions: ["Everyday", "Festival"], goals: ["protection", "growth"], hasTutorial: false },
+  { id: "loc-petal-bun", name: "Loc Petal Bun", category: "Locs", description: "Locs looped into soft petals for a romantic, sculptural updo.", durationLabel: "1 week", durationDays: 7, maintenance: "Low", hairTypes: ["Coily"], textures: ["Thick"], faceShapes: ["Oval", "Heart"], lengths: ["Long"], occasions: ["Wedding", "Festival"], goals: ["definition"], hasTutorial: true, tutorial: { time: "30 minutes", difficulty: "Intermediate", tools: ["Hair pins", "Loc tie"], steps: ["Gather locs into a high ponytail.", "Loop small groups of locs outward to form petals.", "Pin each petal at the base.", "Adjust symmetry and secure loose ends."] } },
+
+  { id: "passion-twists", name: "Passion Twists", category: "Protective", description: "A boho look combining the neatness of two-strand twists with wavy, curly extensions.", durationLabel: "4–6 weeks", durationDays: 35, maintenance: "Low", hairTypes: ["Coily", "Curly", "Wavy"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Round", "Heart"], lengths: ["Medium", "Long"], occasions: ["Everyday", "Vacation"], goals: ["protection", "growth"], hasTutorial: true, tutorial: { time: "3–4 hours", difficulty: "Intermediate", tools: ["Water-wave braiding hair", "Leave-in conditioner", "Hair clips"], steps: ["Section clean, stretched hair into medium squares.", "Attach extension hair with a crochet or rubber-band method.", "Two-strand twist your hair together with the extension.", "Dip ends in hot water to seal and set the wave.", "Separate twists lightly for fullness."] } },
+  { id: "crochet-braids", name: "Crochet Braids", category: "Protective", description: "Quick to install, gentle on your hair, and full of volume — a protective favourite.", durationLabel: "3–4 weeks", durationDays: 25, maintenance: "Low", hairTypes: ["Coily", "Curly"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Round", "Heart", "Oblong"], lengths: ["Medium", "Long"], occasions: ["Everyday", "Vacation"], goals: ["protection", "growth"], hasTutorial: true, tutorial: { time: "2–3 hours", difficulty: "Intermediate", tools: ["Crochet hook", "Pre-looped crochet hair", "Edge control"], steps: ["Cornrow your hair straight back as a base.", "Loop crochet hair under each cornrow with the hook.", "Pull ends through the loop and tighten gently.", "Fill in until coverage looks full and even.", "Trim and shape to your preferred length."] } },
+  { id: "senegalese-twists", name: "Senegalese Twists", category: "Protective", description: "Smooth, rope-like twists with a sleek finish that lasts for weeks.", durationLabel: "4–6 weeks", durationDays: 35, maintenance: "Low", hairTypes: ["Coily", "Curly", "Wavy"], textures: ["Medium", "Thick"], faceShapes: ["Oval", "Round", "Square"], lengths: ["Medium", "Long"], occasions: ["Everyday", "Work"], goals: ["protection", "growth"], hasTutorial: false },
+  { id: "wig-install", name: "Glueless Wig Install", category: "Protective", description: "Switch your whole look in minutes while your hair rests underneath — no glue needed.", durationLabel: "Daily wear", durationDays: 14, maintenance: "Medium", hairTypes: ["Coily", "Curly", "Wavy", "Straight"], textures: ["Fine", "Medium", "Thick"], faceShapes: ["Oval", "Round", "Square", "Heart", "Oblong"], lengths: ["Short", "Medium", "Long"], occasions: ["Work", "Wedding", "Festival"], goals: ["protection", "definition"], hasTutorial: true, tutorial: { time: "20 minutes", difficulty: "Beginner friendly", tools: ["Wig cap", "Glueless wig", "Edge brush"], steps: ["Braid or wrap your hair flat and put on a wig cap.", "Place the wig slightly behind your hairline, then pull forward.", "Adjust straps and combs until snug and comfortable.", "Blend the hairline with a little powder or edge styling.", "Remove nightly and store on a stand."] } }
 ];
 
-const form = document.getElementById("profile-form");
-const grid = document.getElementById("style-grid");
-const summary = document.getElementById("profile-summary");
-const historyList = document.getElementById("history-list");
-const historyEmpty = document.getElementById("history-empty");
+const QUESTIONS = [
+  { id: "hairType", title: "What is your hair type?", subtitle: "This helps us find styles that work naturally with your texture.", options: [
+    { value: "Straight", label: "Straight (Type 1)" },
+    { value: "Wavy", label: "Wavy (Type 2)" },
+    { value: "Curly", label: "Curly (Type 3)" },
+    { value: "Coily", label: "Coily (Type 4)" }
+  ]},
+  { id: "texture", title: "How would you describe your hair texture?", subtitle: "Texture affects which styles hold best and how much hair a style needs.", options: [
+    { value: "Fine", label: "Fine (thin strands)" },
+    { value: "Medium", label: "Medium" },
+    { value: "Thick", label: "Thick (full & dense)" }
+  ]},
+  { id: "length", title: "How long is your hair?", subtitle: "Length determines which styles are possible for you right now.", options: [
+    { value: "Short", label: "Short (Ear to chin)" },
+    { value: "Medium", label: "Medium (Shoulder)" },
+    { value: "Long", label: "Long (Mid-back +)" }
+  ]},
+  { id: "faceShape", title: "What is your face shape?", subtitle: "We use this to favour styles that frame your face beautifully.", options: [
+    { value: "Oval", label: "Oval" },
+    { value: "Round", label: "Round" },
+    { value: "Square", label: "Square" },
+    { value: "Heart", label: "Heart" },
+    { value: "Oblong", label: "Oblong / Long" },
+    { value: "Diamond", label: "Diamond" }
+  ]},
+  { id: "maintenance", title: "What is your preferred maintenance level?", subtitle: "How much time do you want to spend on your hair daily?", options: [
+    { value: "Low", label: "Low (Wash & Go)" },
+    { value: "Medium", label: "Medium (Some styling)" },
+    { value: "High", label: "High (Intricate styles)" }
+  ]},
+  { id: "goal", title: "What is your main hair goal?", subtitle: "We will tailor recommendations to help you reach it.", options: [
+    { value: "growth", label: "Growth & Length Retention" },
+    { value: "moisture", label: "Moisture & Hydration" },
+    { value: "definition", label: "Definition & Volume" },
+    { value: "protection", label: "Protection (Low Manipulation)" }
+  ]},
+  { id: "porosity", title: "Do you know your hair porosity?", subtitle: "This affects how your hair absorbs and retains moisture.", options: [
+    { value: "Low", label: "Low (Products sit on top)" },
+    { value: "Normal", label: "Normal (Easy to manage)" },
+    { value: "High", label: "High (Absorbs quickly, dries fast)" },
+    { value: "Unsure", label: "I am not sure" }
+  ]}
+];
 
-const plan = { current: null, next: null, upcoming: null };
-let activeFilter = "all";
+const SLOT_TYPES = ["CURRENT", "NEXT", "UPCOMING"];
+const SLOT_LABELS = { CURRENT: "Current", NEXT: "Next", UPCOMING: "Upcoming" };
+const GOAL_LABELS = { growth: "Growth & Length Retention", moisture: "Moisture & Hydration", definition: "Definition & Volume", protection: "Protection (Low Manipulation)" };
 
-function profile() {
-  const data = new FormData(form);
-  return {
-    hairType: data.get("hairType"),
-    length: data.get("length"),
-    faceShape: data.get("faceShape"),
-    maintenance: data.get("maintenance"),
-    vibe: data.get("vibe"),
-    budget: data.get("budget")
-  };
+/* ---------- State ---------- */
+
+const STORAGE_KEY = "crowna-v2";
+let state = loadState();
+let onboardingStep = -1;
+let activeTab = "planner";
+let libraryFilter = "all";
+let librarySearch = "";
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { /* fall through */ }
+  return { account: null, session: false, profile: {}, schedule: [], history: [] };
 }
 
-function matchScore(style, p) {
-  let score = 55;
-  if (style.lengths.includes(p.length)) score += 12;
-  if (style.faces.includes(p.faceShape)) score += 10;
-  if (style.vibe.includes(p.vibe)) score += 12;
-  if (style.maintenance === p.maintenance) score += 8;
-  else if (p.maintenance === "high" && style.maintenance === "medium") score += 4;
-  const order = { low: 0, medium: 1, high: 2 };
-  if (order[style.budget] <= order[p.budget]) score += 3;
-  return Math.min(score, 99);
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
-function renderSummary(p) {
-  const labels = {
-    hairType: { "4c": "4C coils", "4b": "4B coils", "4a": "4A coils", "3c": "3C curls", "3b": "3B curls", relaxed: "relaxed hair" },
-    length: { short: "short", medium: "medium-length", long: "long" },
-    vibe: { protective: "protective & practical", glam: "glam & polished", natural: "natural & free", bold: "bold & statement" }
-  };
-  summary.textContent = "Your profile: " + labels.length[p.length] + " " + labels.hairType[p.hairType] + ", " + p.faceShape + " face, " + p.maintenance + " maintenance, " + labels.vibe[p.vibe] + " vibe. Matches below are scored for you.";
+function styleById(id) {
+  return STYLES.find((s) => s.id === id);
 }
 
-function renderStyles() {
-  const p = profile();
-  renderSummary(p);
-  const visible = STYLES
-    .filter((s) => activeFilter === "all" || s.category === activeFilter)
-    .map((s) => ({ style: s, score: matchScore(s, p) }))
+/* ---------- Matching ---------- */
+
+function matchFor(style) {
+  const p = state.profile;
+  let score = 40;
+  const reasons = [];
+  if (p.hairType && style.hairTypes.includes(p.hairType)) { score += 18; reasons.push("suits your " + p.hairType.toLowerCase() + " hair"); }
+  if (p.texture && style.textures.includes(p.texture)) { score += 10; reasons.push("works with " + p.texture.toLowerCase() + " texture"); }
+  if (p.faceShape && style.faceShapes.includes(p.faceShape)) { score += 10; reasons.push("frames a " + p.faceShape.toLowerCase() + " face"); }
+  if (p.length && style.lengths.includes(p.length)) { score += 8; reasons.push("fits your current length"); }
+  if (p.maintenance) {
+    if (style.maintenance === p.maintenance) { score += 10; reasons.push("matches your " + p.maintenance.toLowerCase() + " maintenance routine"); }
+    else if (p.maintenance === "High" && style.maintenance === "Medium") { score += 5; }
+  }
+  if (p.goal && style.goals.includes(p.goal)) { score += 8; reasons.push("supports your goal: " + GOAL_LABELS[p.goal].toLowerCase()); }
+  const past = state.history.filter((h) => h.styleId === style.id);
+  if (past.some((h) => h.rating === "loved")) { score += 4; reasons.push("you loved it before"); }
+  if (past.some((h) => h.rating === "not-again")) { score -= 18; }
+  score = Math.max(35, Math.min(99, score));
+  const why = reasons.length
+    ? "Why it matches: " + reasons.slice(0, 3).join(", ") + "."
+    : "A versatile pick that works across hair types and routines.";
+  return { score, why };
+}
+
+function rankedStyles() {
+  return STYLES
+    .map((style) => ({ style, ...matchFor(style) }))
     .sort((a, b) => b.score - a.score);
+}
 
-  grid.innerHTML = "";
-  visible.forEach(({ style, score }) => {
-    const card = document.createElement("article");
-    card.className = "style-card";
-    card.innerHTML =
-      "<h3>" + style.name + "</h3>" +
-      '<div class="style-meta"><span class="pill">' + style.category + "</span><span>" + style.weeks + "</span><span>" + style.maintenance + " maintenance</span></div>" +
-      "<p>" + style.blurb + "</p>" +
-      '<div class="match-row"><div class="match-bar"><div class="match-fill" style="width:' + score + '%"></div></div><span class="match-score">' + score + "% match</span></div>" +
-      '<div class="slot-picker">' +
-      '<button type="button" data-add="current">Set as Current</button>' +
-      '<button type="button" data-add="next">Set as Next</button>' +
-      '<button type="button" data-add="upcoming">Set as Upcoming</button>' +
-      "</div>";
-    card.querySelectorAll("[data-add]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        plan[btn.dataset.add] = style.name;
-        renderPlan();
-        document.getElementById("planner").scrollIntoView({ behavior: "smooth" });
-      });
+function topOptions(count) {
+  return rankedStyles().slice(0, count || 10);
+}
+
+/* ---------- Schedule ---------- */
+
+function fmtDate(d) {
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+function addDays(date, days) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function buildSlot(type, style, startDate, status) {
+  const end = addDays(startDate, style.durationDays);
+  return {
+    id: "s" + Date.now() + Math.random().toString(36).slice(2, 7),
+    type,
+    styleId: style.id,
+    startDate: startDate.toISOString(),
+    endDate: end.toISOString(),
+    status
+  };
+}
+
+function generateSchedule() {
+  const ranked = rankedStyles();
+  const picks = [];
+  for (const entry of ranked) {
+    if (picks.length === 0) { picks.push(entry.style); continue; }
+    if (picks.length === 1 && entry.style.category !== picks[0].category) { picks.push(entry.style); continue; }
+    if (picks.length === 2 && !picks.includes(entry.style)) { picks.push(entry.style); break; }
+  }
+  while (picks.length < 3) picks.push(ranked[picks.length].style);
+  const today = new Date();
+  const current = buildSlot("CURRENT", picks[0], today, "active");
+  const next = buildSlot("NEXT", picks[1], addDays(new Date(current.endDate), 1), "planned");
+  const upcoming = buildSlot("UPCOMING", picks[2], addDays(new Date(next.endDate), 1), "planned");
+  state.schedule = [current, next, upcoming];
+}
+
+function recomputeDates(fromIndex) {
+  let start = fromIndex === 0 ? new Date(state.schedule[0].startDate) : addDays(new Date(state.schedule[fromIndex - 1].endDate), 1);
+  for (let i = fromIndex; i < state.schedule.length; i++) {
+    const slot = state.schedule[i];
+    const style = styleById(slot.styleId);
+    slot.startDate = start.toISOString();
+    slot.endDate = addDays(start, style.durationDays).toISOString();
+    start = addDays(new Date(slot.endDate), 1);
+  }
+}
+
+function completeCurrentStyle() {
+  if (!state.schedule.length) return;
+  const current = state.schedule[0];
+  const style = styleById(current.styleId);
+  state.history.unshift({
+    styleId: style.id,
+    styleName: style.name,
+    category: style.category,
+    startDate: current.startDate,
+    endDate: new Date().toISOString(),
+    rating: null
+  });
+  const nextToCurrent = { ...state.schedule[1], type: "CURRENT", status: "active", startDate: new Date().toISOString() };
+  const upcomingToNext = { ...state.schedule[2], type: "NEXT" };
+  const usedIds = new Set([nextToCurrent.styleId, upcomingToNext.styleId, style.id]);
+  const fresh = rankedStyles().find((e) => !usedIds.has(e.style.id)) || rankedStyles()[0];
+  const newUpcoming = buildSlot("UPCOMING", fresh.style, new Date(), "planned");
+  state.schedule = [nextToCurrent, upcomingToNext, newUpcoming];
+  recomputeDates(0);
+  saveState();
+  renderMain();
+}
+
+function setSlotStyle(slotType, styleId) {
+  const idx = state.schedule.findIndex((s) => s.type === slotType);
+  if (idx === -1) return;
+  state.schedule[idx] = { ...state.schedule[idx], styleId };
+  recomputeDates(idx);
+  saveState();
+  renderMain();
+}
+
+/* ---------- Auth (local, on-device) ---------- */
+
+async function hashPassword(text) {
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch (e) {
+    let h = 0;
+    for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0;
+    return "h" + h;
+  }
+}
+
+/* ---------- Rendering helpers ---------- */
+
+const $ = (id) => document.getElementById(id);
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function matchRow(score) {
+  const row = el("div", "match-row");
+  const bar = el("div", "match-bar");
+  const fill = el("div", "match-fill");
+  fill.style.width = score + "%";
+  bar.appendChild(fill);
+  row.appendChild(bar);
+  row.appendChild(el("span", "match-score", score + "% match"));
+  return row;
+}
+
+function metaRow(style) {
+  const row = el("div", "meta-row");
+  row.appendChild(el("span", "pill", style.category));
+  row.appendChild(el("span", null, style.durationLabel));
+  row.appendChild(el("span", null, style.maintenance + " maintenance"));
+  if (style.hasTutorial) row.appendChild(el("span", "pill pill-gold", "Tutorial"));
+  return row;
+}
+
+function openModal(build) {
+  const body = $("modal-body");
+  body.innerHTML = "";
+  build(body);
+  $("modal-backdrop").hidden = false;
+}
+
+function closeModal() {
+  $("modal-backdrop").hidden = true;
+}
+
+function openStyleDetail(style, contextSlot) {
+  const { score, why } = matchFor(style);
+  openModal((body) => {
+    const title = el("h2", null, style.name);
+    title.id = "modal-title";
+    body.appendChild(title);
+    body.appendChild(metaRow(style));
+    body.appendChild(matchRow(score));
+    body.appendChild(el("p", "why", why));
+    body.appendChild(el("p", null, style.description));
+    const facts = el("div", "meta-row");
+    facts.appendChild(el("span", null, "Hair types: " + style.hairTypes.join(", ")));
+    facts.appendChild(el("span", null, "Occasions: " + style.occasions.join(", ")));
+    body.appendChild(facts);
+
+    if (style.hasTutorial && style.tutorial) {
+      body.appendChild(el("h3", null, "At-home tutorial"));
+      body.appendChild(el("p", "tools-line", "Time: " + style.tutorial.time + " · Difficulty: " + style.tutorial.difficulty));
+      body.appendChild(el("p", "tools-line", "Tools: " + style.tutorial.tools.join(", ")));
+      const steps = el("ol", "tutorial-steps");
+      style.tutorial.steps.forEach((s) => steps.appendChild(el("li", null, s)));
+      body.appendChild(steps);
+    }
+
+    const actions = el("div", "card-actions");
+    SLOT_TYPES.forEach((type) => {
+      const btn = el("button", "link-btn", "Set as " + SLOT_LABELS[type]);
+      btn.type = "button";
+      btn.addEventListener("click", () => { setSlotStyle(type, style.id); closeModal(); switchTab("planner"); });
+      actions.appendChild(btn);
     });
+    if (contextSlot) {
+      const pick = el("button", "btn btn-primary btn-small", "Choose for " + SLOT_LABELS[contextSlot]);
+      pick.type = "button";
+      pick.addEventListener("click", () => { setSlotStyle(contextSlot, style.id); closeModal(); });
+      actions.appendChild(pick);
+    }
+    body.appendChild(actions);
+  });
+}
+
+function openSlotOptions(slotType) {
+  const options = topOptions(10);
+  const currentId = (state.schedule.find((s) => s.type === slotType) || {}).styleId;
+  openModal((body) => {
+    const title = el("h2", null, "10 options for " + SLOT_LABELS[slotType]);
+    title.id = "modal-title";
+    body.appendChild(title);
+    body.appendChild(el("p", "section-sub", "Ranked by match score for your profile. Pick one to update this slot."));
+    const list = el("div", "option-list");
+    options.forEach(({ style, score, why }) => {
+      const item = el("div", "option-item");
+      item.appendChild(el("h3", null, style.name + (style.id === currentId ? " (current pick)" : "")));
+      item.appendChild(metaRow(style));
+      item.appendChild(matchRow(score));
+      item.appendChild(el("p", "why", why));
+      const actions = el("div", "card-actions");
+      const choose = el("button", "btn btn-primary btn-small", "Choose this");
+      choose.type = "button";
+      choose.addEventListener("click", () => { setSlotStyle(slotType, style.id); closeModal(); });
+      const details = el("button", "link-btn", "Details & tutorial");
+      details.type = "button";
+      details.addEventListener("click", () => openStyleDetail(style, slotType));
+      actions.appendChild(choose);
+      actions.appendChild(details);
+      item.appendChild(actions);
+      list.appendChild(item);
+    });
+    body.appendChild(list);
+  });
+}
+
+/* ---------- Onboarding ---------- */
+
+function renderOnboarding() {
+  $("view-onboarding").hidden = false;
+  $("view-main").hidden = true;
+  $("main-nav").hidden = true;
+  const card = $("onboarding-card");
+  card.innerHTML = "";
+
+  if (onboardingStep === -1) {
+    card.appendChild(el("p", "eyebrow", "Welcome to Crowna"));
+    card.appendChild(el("h1", null, "Your hair, your crown."));
+    card.appendChild(el("p", "lede", "Never worry about what hairstyle to do next. Answer a few questions and Crowna builds your personalised schedule."));
+    const actions = el("div", "onboarding-actions");
+    const start = el("button", "btn btn-primary", "Start my profile");
+    start.type = "button";
+    start.addEventListener("click", () => { onboardingStep = 0; renderOnboarding(); });
+    actions.appendChild(start);
+    if (state.account && !state.session) {
+      const login = el("button", "btn btn-ghost", "Log in");
+      login.type = "button";
+      login.addEventListener("click", () => renderLogin(card));
+      actions.appendChild(login);
+    }
+    card.appendChild(actions);
+    return;
+  }
+
+  if (onboardingStep < QUESTIONS.length) {
+    const q = QUESTIONS[onboardingStep];
+    const progress = Math.round(((onboardingStep + 1) / QUESTIONS.length) * 100);
+    card.appendChild(el("p", "eyebrow", "Hair profile quiz"));
+    const track = el("div", "progress-track");
+    const fill = el("div", "progress-fill");
+    fill.style.width = progress + "%";
+    track.appendChild(fill);
+    card.appendChild(track);
+    card.appendChild(el("p", "step-text", "Step " + (onboardingStep + 1) + " of " + QUESTIONS.length));
+    card.appendChild(el("h2", "question", q.title));
+    card.appendChild(el("p", "q-subtitle", q.subtitle));
+    const list = el("div", "options-list");
+    q.options.forEach((opt) => {
+      const btn = el("button", "option-btn" + (state.profile[q.id] === opt.value ? " is-selected" : ""), opt.label);
+      btn.type = "button";
+      btn.addEventListener("click", () => {
+        state.profile[q.id] = opt.value;
+        saveState();
+        onboardingStep += 1;
+        renderOnboarding();
+      });
+      list.appendChild(btn);
+    });
+    card.appendChild(list);
+    const actions = el("div", "onboarding-actions");
+    const back = el("button", "btn btn-ghost btn-small", "Back");
+    back.type = "button";
+    back.addEventListener("click", () => { onboardingStep -= 1; renderOnboarding(); });
+    actions.appendChild(back);
+    card.appendChild(actions);
+    return;
+  }
+
+  if (onboardingStep === QUESTIONS.length) {
+    renderSignup(card);
+    return;
+  }
+
+  // Success
+  card.appendChild(el("p", "eyebrow", "All set"));
+  card.appendChild(el("h1", null, "Your Crowna profile is ready."));
+  card.appendChild(el("p", "lede", "We built your Current → Next → Upcoming schedule from your answers. You can swap any slot from its 10 matched options."));
+  const go = el("button", "btn btn-primary btn-block", "See my plan");
+  go.type = "button";
+  go.addEventListener("click", () => { generateSchedule(); saveState(); renderMain(); });
+  card.appendChild(go);
+}
+
+function renderSignup(card) {
+  card.innerHTML = "";
+  card.appendChild(el("p", "eyebrow", "Profile complete"));
+  card.appendChild(el("h1", null, "Unlock your personalised recommendations."));
+  card.appendChild(el("p", "lede", "Create a free account to save your profile and plan on this device."));
+  const form = el("form", "form-grid");
+  const nameLabel = el("label", null, "Name");
+  const nameInput = document.createElement("input");
+  nameInput.required = true; nameInput.autocomplete = "name"; nameInput.placeholder = "Your name";
+  nameLabel.appendChild(nameInput);
+  const emailLabel = el("label", null, "Email");
+  const emailInput = document.createElement("input");
+  emailInput.type = "email"; emailInput.required = true; emailInput.autocomplete = "email"; emailInput.placeholder = "you@example.com";
+  emailLabel.appendChild(emailInput);
+  const passLabel = el("label", null, "Password");
+  const passInput = document.createElement("input");
+  passInput.type = "password"; passInput.required = true; passInput.minLength = 6; passInput.autocomplete = "new-password"; passInput.placeholder = "At least 6 characters";
+  passLabel.appendChild(passInput);
+  const error = el("p", "form-error");
+  const submit = el("button", "btn btn-primary btn-block", "Create account");
+  submit.type = "submit";
+  form.appendChild(nameLabel); form.appendChild(emailLabel); form.appendChild(passLabel); form.appendChild(error); form.appendChild(submit);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    state.account = { name: nameInput.value.trim(), email: emailInput.value.trim().toLowerCase(), passHash: await hashPassword(passInput.value) };
+    state.session = true;
+    saveState();
+    onboardingStep = QUESTIONS.length + 1;
+    renderOnboarding();
+  });
+  card.appendChild(form);
+  const skip = el("button", "btn btn-ghost btn-block", "Continue without an account");
+  skip.type = "button";
+  skip.style.marginTop = "12px";
+  skip.addEventListener("click", () => { onboardingStep = QUESTIONS.length + 1; renderOnboarding(); });
+  card.appendChild(skip);
+  card.appendChild(el("p", "form-note", "Accounts are stored only in this browser for now. A cloud backend can be connected later for syncing across devices."));
+}
+
+function renderLogin(card) {
+  card.innerHTML = "";
+  card.appendChild(el("p", "eyebrow", "Welcome back"));
+  card.appendChild(el("h1", null, "Log in to Crowna"));
+  const form = el("form", "form-grid");
+  const emailLabel = el("label", null, "Email");
+  const emailInput = document.createElement("input");
+  emailInput.type = "email"; emailInput.required = true; emailInput.autocomplete = "email";
+  emailLabel.appendChild(emailInput);
+  const passLabel = el("label", null, "Password");
+  const passInput = document.createElement("input");
+  passInput.type = "password"; passInput.required = true; passInput.autocomplete = "current-password";
+  passLabel.appendChild(passInput);
+  const error = el("p", "form-error");
+  const submit = el("button", "btn btn-primary btn-block", "Log in");
+  submit.type = "submit";
+  form.appendChild(emailLabel); form.appendChild(passLabel); form.appendChild(error); form.appendChild(submit);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ok = state.account && state.account.email === emailInput.value.trim().toLowerCase() && state.account.passHash === await hashPassword(passInput.value);
+    if (!ok) { error.textContent = "That email and password do not match the account on this device."; return; }
+    state.session = true;
+    saveState();
+    if (state.schedule.length) renderMain(); else { onboardingStep = 0; renderOnboarding(); }
+  });
+  card.appendChild(form);
+  const back = el("button", "btn btn-ghost btn-block", "Back");
+  back.type = "button";
+  back.style.marginTop = "12px";
+  back.addEventListener("click", () => { onboardingStep = -1; renderOnboarding(); });
+  card.appendChild(back);
+}
+
+/* ---------- Main views ---------- */
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.view === tab));
+  ["planner", "library", "tutorials", "history", "account"].forEach((t) => {
+    $("tab-" + t).hidden = t !== tab;
+  });
+}
+
+function profileLine() {
+  const p = state.profile;
+  const bits = [];
+  if (p.hairType) bits.push(p.hairType + " hair");
+  if (p.texture) bits.push(p.texture.toLowerCase() + " texture");
+  if (p.length) bits.push(p.length.toLowerCase() + " length");
+  if (p.faceShape) bits.push(p.faceShape.toLowerCase() + " face");
+  if (p.maintenance) bits.push(p.maintenance.toLowerCase() + " maintenance");
+  if (p.goal) bits.push("goal: " + GOAL_LABELS[p.goal].toLowerCase());
+  return bits.join(" · ");
+}
+
+function renderPlanner() {
+  const timeline = $("timeline");
+  timeline.innerHTML = "";
+  const grid = $("schedule-grid");
+  grid.innerHTML = "";
+  state.schedule.forEach((slot) => {
+    const style = styleById(slot.styleId);
+    const { score, why } = matchFor(style);
+    const seg = el("div", "timeline-seg seg-" + slot.type.toLowerCase());
+    seg.appendChild(document.createTextNode(SLOT_LABELS[slot.type] + ": " + style.name));
+    seg.appendChild(el("small", null, fmtDate(new Date(slot.startDate)) + " – " + fmtDate(new Date(slot.endDate))));
+    timeline.appendChild(seg);
+
+    const card = el("article", "slot-card");
+    card.appendChild(el("p", "slot-type", SLOT_LABELS[slot.type] + (slot.status === "active" ? " · Active" : " · Planned")));
+    card.appendChild(el("h3", null, style.name));
+    card.appendChild(el("p", "slot-dates", fmtDate(new Date(slot.startDate)) + " – " + fmtDate(new Date(slot.endDate)) + " · " + style.durationLabel));
+    card.appendChild(metaRow(style));
+    card.appendChild(matchRow(score));
+    card.appendChild(el("p", "why", why));
+    card.appendChild(el("p", "desc", style.description));
+    const actions = el("div", "slot-actions");
+    const options = el("button", "btn btn-primary btn-small", "See 10 options");
+    options.type = "button";
+    options.addEventListener("click", () => openSlotOptions(slot.type));
+    const details = el("button", "link-btn", "Details & tutorial");
+    details.type = "button";
+    details.addEventListener("click", () => openStyleDetail(style, slot.type));
+    actions.appendChild(options);
+    actions.appendChild(details);
+    card.appendChild(actions);
     grid.appendChild(card);
   });
 }
 
-function renderPlan() {
-  document.querySelectorAll(".slot").forEach((slotEl) => {
-    const key = slotEl.dataset.slot;
-    const body = slotEl.querySelector(".slot-body");
-    const empty = slotEl.querySelector(".slot-empty");
-    if (plan[key]) {
-      empty.style.display = "none";
-      body.innerHTML = '<p class="slot-style">' + plan[key] + '</p><p class="slot-note">Tap a style in the library to change this slot.</p><button class="slot-remove" type="button">Remove</button>';
-      body.querySelector(".slot-remove").addEventListener("click", () => {
-        plan[key] = null;
-        renderPlan();
-      });
-    } else {
-      empty.style.display = "";
-      body.innerHTML = "";
-    }
-  });
+function styleCard(style) {
+  const { score, why } = matchFor(style);
+  const card = el("article", "style-card");
+  card.appendChild(el("h3", null, style.name));
+  card.appendChild(metaRow(style));
+  card.appendChild(matchRow(score));
+  card.appendChild(el("p", null, style.description));
+  card.appendChild(el("p", "why", why));
+  const actions = el("div", "card-actions");
+  const details = el("button", "link-btn", style.hasTutorial ? "Details & tutorial" : "Details");
+  details.type = "button";
+  details.addEventListener("click", () => openStyleDetail(style));
+  actions.appendChild(details);
+  const toNext = el("button", "link-btn", "Set as Next");
+  toNext.type = "button";
+  toNext.addEventListener("click", () => { setSlotStyle("NEXT", style.id); switchTab("planner"); });
+  actions.appendChild(toNext);
+  card.appendChild(actions);
+  return card;
 }
 
-function loadHistory() {
-  try {
-    return JSON.parse(localStorage.getItem("crowna-history") || "[]");
-  } catch (e) {
-    return [];
-  }
+function renderLibrary() {
+  const grid = $("library-grid");
+  grid.innerHTML = "";
+  const q = librarySearch.trim().toLowerCase();
+  rankedStyles()
+    .filter(({ style }) => libraryFilter === "all" || style.category === libraryFilter)
+    .filter(({ style }) => !q || style.name.toLowerCase().includes(q) || style.description.toLowerCase().includes(q))
+    .forEach(({ style }) => grid.appendChild(styleCard(style)));
+  if (!grid.children.length) grid.appendChild(el("p", "empty-note", "No styles match that search yet."));
+}
+
+function renderTutorials() {
+  const grid = $("tutorial-grid");
+  grid.innerHTML = "";
+  STYLES.filter((s) => s.hasTutorial).forEach((style) => {
+    const card = el("article", "style-card");
+    card.appendChild(el("h3", null, style.name));
+    card.appendChild(metaRow(style));
+    card.appendChild(el("p", null, "Time: " + style.tutorial.time + " · Difficulty: " + style.tutorial.difficulty));
+    card.appendChild(el("p", null, style.description));
+    const actions = el("div", "card-actions");
+    const view = el("button", "btn btn-primary btn-small", "View steps");
+    view.type = "button";
+    view.addEventListener("click", () => openStyleDetail(style));
+    actions.appendChild(view);
+    card.appendChild(actions);
+    grid.appendChild(card);
+  });
 }
 
 function renderHistory() {
-  const history = loadHistory();
-  historyList.innerHTML = "";
-  historyEmpty.style.display = history.length ? "none" : "";
-  history.forEach((entry) => {
-    const li = document.createElement("li");
-    const parts = [];
-    if (entry.current) parts.push("Current: " + entry.current);
-    if (entry.next) parts.push("Next: " + entry.next);
-    if (entry.upcoming) parts.push("Upcoming: " + entry.upcoming);
-    li.innerHTML = "<time>" + new Date(entry.savedAt).toLocaleString() + "</time>" + parts.join(" · ");
-    historyList.appendChild(li);
+  const list = $("history-list");
+  list.innerHTML = "";
+  $("history-empty").hidden = state.history.length > 0;
+  state.history.forEach((entry, index) => {
+    const item = el("div", "history-item");
+    item.appendChild(el("h3", null, entry.styleName));
+    item.appendChild(el("time", null, entry.category + " · " + fmtDate(new Date(entry.startDate)) + " – " + fmtDate(new Date(entry.endDate))));
+    const row = el("div", "rating-row");
+    [["loved", "Loved it"], ["okay", "It was okay"], ["not-again", "Not again"]].forEach(([value, label]) => {
+      const btn = el("button", "link-btn", (entry.rating === value ? "✓ " : "") + label);
+      btn.type = "button";
+      btn.addEventListener("click", () => {
+        state.history[index].rating = value;
+        saveState();
+        renderHistory();
+        renderPlanner();
+        renderLibrary();
+      });
+      row.appendChild(btn);
+    });
+    item.appendChild(row);
+    list.appendChild(item);
   });
 }
 
+function renderAccount() {
+  const body = $("account-body");
+  body.innerHTML = "";
+  const accountCard = el("div", "account-card");
+  accountCard.appendChild(el("h3", null, "Account"));
+  if (state.account && state.session) {
+    const dl = document.createElement("dl");
+    [["Name", state.account.name], ["Email", state.account.email], ["Storage", "This browser (local account)"]].forEach(([k, v]) => {
+      dl.appendChild(el("dt", null, k));
+      dl.appendChild(el("dd", null, v));
+    });
+    accountCard.appendChild(dl);
+    const logout = el("button", "btn btn-ghost btn-small", "Log out");
+    logout.type = "button";
+    logout.style.marginTop = "14px";
+    logout.addEventListener("click", () => { state.session = false; saveState(); onboardingStep = -1; renderOnboarding(); });
+    accountCard.appendChild(logout);
+  } else {
+    accountCard.appendChild(el("p", null, "You are using Crowna without an account. Your plan is still saved in this browser."));
+    const signup = el("button", "btn btn-primary btn-small", "Create account");
+    signup.type = "button";
+    signup.addEventListener("click", () => { onboardingStep = QUESTIONS.length; renderOnboarding(); });
+    accountCard.appendChild(signup);
+  }
+  body.appendChild(accountCard);
+
+  const profileCard = el("div", "account-card");
+  profileCard.appendChild(el("h3", null, "Hair profile"));
+  const dl = document.createElement("dl");
+  QUESTIONS.forEach((q) => {
+    const opt = q.options.find((o) => o.value === state.profile[q.id]);
+    dl.appendChild(el("dt", null, q.title.replace("What is your ", "").replace("How long is your hair?", "Hair length").replace("Do you know your hair porosity?", "Porosity")));
+    dl.appendChild(el("dd", null, opt ? opt.label : "Not answered"));
+  });
+  profileCard.appendChild(dl);
+  const retake = el("button", "btn btn-ghost btn-small", "Retake quiz");
+  retake.type = "button";
+  retake.style.marginTop = "14px";
+  retake.addEventListener("click", startRetake);
+  profileCard.appendChild(retake);
+  body.appendChild(profileCard);
+
+  const danger = el("div", "account-card");
+  danger.appendChild(el("h3", null, "Reset Crowna"));
+  danger.appendChild(el("p", null, "Clear your account, profile, plan, and history from this browser and start over."));
+  const reset = el("button", "btn btn-ghost btn-small", "Clear all local data");
+  reset.type = "button";
+  reset.addEventListener("click", () => {
+    state = { account: null, session: false, profile: {}, schedule: [], history: [] };
+    saveState();
+    onboardingStep = -1;
+    renderOnboarding();
+  });
+  danger.appendChild(reset);
+  body.appendChild(danger);
+}
+
+function startRetake() {
+  onboardingStep = 0;
+  renderOnboarding();
+}
+
+function renderMain() {
+  $("view-onboarding").hidden = true;
+  $("view-main").hidden = false;
+  $("main-nav").hidden = false;
+  const name = state.account && state.session ? state.account.name.split(" ")[0] : null;
+  $("greeting").textContent = name ? name + ", your hairstyle plan" : "Your hairstyle plan";
+  $("profile-line").textContent = profileLine();
+  renderPlanner();
+  renderLibrary();
+  renderTutorials();
+  renderHistory();
+  renderAccount();
+  switchTab(activeTab);
+}
+
+/* ---------- Wiring ---------- */
+
+document.querySelectorAll(".nav-btn").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.view));
+});
 document.querySelectorAll(".chip").forEach((chip) => {
   chip.addEventListener("click", () => {
     document.querySelectorAll(".chip").forEach((c) => c.classList.remove("is-active"));
     chip.classList.add("is-active");
-    activeFilter = chip.dataset.filter;
-    renderStyles();
+    libraryFilter = chip.dataset.filter;
+    renderLibrary();
   });
 });
+$("library-search").addEventListener("input", (e) => { librarySearch = e.target.value; renderLibrary(); });
+$("complete-current").addEventListener("click", completeCurrentStyle);
+$("retake-quiz").addEventListener("click", startRetake);
+$("brand-link").addEventListener("click", (e) => { e.preventDefault(); if (state.schedule.length) { renderMain(); switchTab("planner"); } });
+$("modal-close").addEventListener("click", closeModal);
+$("modal-backdrop").addEventListener("click", (e) => { if (e.target === $("modal-backdrop")) closeModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
 
-form.addEventListener("change", renderStyles);
-
-document.getElementById("save-plan").addEventListener("click", () => {
-  if (!plan.current && !plan.next && !plan.upcoming) {
-    summary.textContent = "Add at least one style to your planner before saving.";
-    return;
-  }
-  const history = loadHistory();
-  history.unshift({ ...plan, savedAt: Date.now() });
-  localStorage.setItem("crowna-history", JSON.stringify(history.slice(0, 20)));
-  renderHistory();
-});
-
-document.getElementById("clear-plan").addEventListener("click", () => {
-  plan.current = plan.next = plan.upcoming = null;
-  renderPlan();
-});
-
-renderStyles();
-renderPlan();
-renderHistory();
+if (state.schedule.length && state.profile.hairType) {
+  renderMain();
+} else if (state.profile.hairType && QUESTIONS.every((q) => state.profile[q.id])) {
+  generateSchedule();
+  saveState();
+  renderMain();
+} else {
+  renderOnboarding();
+}

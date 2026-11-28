@@ -3,181 +3,105 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Crowna — Your Hairstyle Planner</title>
-<meta name="description" content="Crowna helps you plan your next hairstyle: build your hair profile, get matched styles, and map your Current, Next, and Upcoming looks." />
+<title>Crowna — Your hair, your crown</title>
+<meta name="description" content="Crowna is a personalized hairstyle planning app: build your hair profile, get a smart Current → Next → Upcoming schedule with matched options, browse the library, follow at-home tutorials, and track your style history." />
 <link rel="stylesheet" href="styles.css" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M10 70 L20 30 L40 55 L50 20 L60 55 L80 30 L90 70 Z' fill='%23c98a2d'/%3E%3C/svg%3E" />
 </head>
 <body>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="#top" aria-label="Crowna home">
+    <a class="brand" href="#" id="brand-link" aria-label="Crowna home">
       <svg class="brand-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M10 70 L20 30 L40 55 L50 20 L60 55 L80 30 L90 70 Z" fill="currentColor"/></svg>
       <span>Crowna</span>
     </a>
-    <nav class="nav">
-      <a href="#profile">Profile</a>
-      <a href="#library">Library</a>
-      <a href="#planner">Planner</a>
-      <a href="#care">Care</a>
+    <nav class="nav" id="main-nav" hidden>
+      <button type="button" data-view="planner" class="nav-btn is-active">Planner</button>
+      <button type="button" data-view="library" class="nav-btn">Library</button>
+      <button type="button" data-view="tutorials" class="nav-btn">Tutorials</button>
+      <button type="button" data-view="history" class="nav-btn">History</button>
+      <button type="button" data-view="account" class="nav-btn">Account</button>
     </nav>
   </div>
 </header>
 
-<main id="top">
-  <section class="hero">
-    <div class="wrap hero-inner">
-      <div class="hero-copy">
-        <p class="eyebrow">Plan every crown, one style at a time</p>
-        <h1>Your next hairstyle, planned with confidence.</h1>
-        <p class="lede">Build your hair profile, see styles matched to you, and map your journey from the style you are wearing now to the one you will rock next.</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#profile">Build my profile</a>
-          <a class="btn btn-ghost" href="#library">Browse styles</a>
-        </div>
-      </div>
-      <div class="hero-card" aria-hidden="true">
-        <div class="hero-card-row"><span class="slot-label">Current</span><strong>Knotless Braids</strong><span class="pill">Week 3</span></div>
-        <div class="hero-card-row"><span class="slot-label">Next</span><strong>Passion Twists</strong><span class="pill pill-gold">96% match</span></div>
-        <div class="hero-card-row"><span class="slot-label">Upcoming</span><strong>Silk Press</strong><span class="pill">Planned</span></div>
-      </div>
+<main>
+  <!-- Onboarding -->
+  <section id="view-onboarding" class="onboarding">
+    <div class="wrap onboarding-inner">
+      <div class="onboarding-card" id="onboarding-card"></div>
     </div>
   </section>
 
-  <section id="profile" class="section">
+  <!-- Main app -->
+  <section id="view-main" hidden>
     <div class="wrap">
-      <h2>Your hair profile</h2>
-      <p class="section-sub">Tell Crowna about your hair. Match scores update instantly as you choose.</p>
-      <form id="profile-form" class="profile-grid">
-        <label>Hair type
-          <select name="hairType">
-            <option value="4c">4C — tight coils</option>
-            <option value="4b">4B — zig-zag coils</option>
-            <option value="4a">4A — defined coils</option>
-            <option value="3c">3C — tight curls</option>
-            <option value="3b">3B — springy curls</option>
-            <option value="relaxed">Relaxed / straightened</option>
-          </select>
-        </label>
-        <label>Hair length
-          <select name="length">
-            <option value="short">Short (above shoulders)</option>
-            <option value="medium" selected>Medium (shoulder length)</option>
-            <option value="long">Long (past shoulders)</option>
-          </select>
-        </label>
-        <label>Face shape
-          <select name="faceShape">
-            <option value="oval">Oval</option>
-            <option value="round">Round</option>
-            <option value="square">Square</option>
-            <option value="heart">Heart</option>
-            <option value="long">Long</option>
-          </select>
-        </label>
-        <label>Maintenance you want
-          <select name="maintenance">
-            <option value="low">Low — set it and forget it</option>
-            <option value="medium" selected>Medium — weekly care</option>
-            <option value="high">High — daily styling is fine</option>
-          </select>
-        </label>
-        <label>Your vibe
-          <select name="vibe">
-            <option value="protective">Protective &amp; practical</option>
-            <option value="glam">Glam &amp; polished</option>
-            <option value="natural">Natural &amp; free</option>
-            <option value="bold">Bold &amp; statement</option>
-          </select>
-        </label>
-        <label>Budget per style
-          <select name="budget">
-            <option value="low">Budget-friendly</option>
-            <option value="medium" selected>Mid-range</option>
-            <option value="high">Premium</option>
-          </select>
-        </label>
-      </form>
-      <p id="profile-summary" class="profile-summary" role="status"></p>
-    </div>
-  </section>
-
-  <section id="library" class="section section-alt">
-    <div class="wrap">
-      <h2>Style library</h2>
-      <p class="section-sub">Every style shows how well it matches your profile. Add the ones you love to your planner.</p>
-      <div class="filters" role="group" aria-label="Filter styles by category">
-        <button class="chip is-active" data-filter="all" type="button">All</button>
-        <button class="chip" data-filter="Braids" type="button">Braids</button>
-        <button class="chip" data-filter="Natural" type="button">Natural</button>
-        <button class="chip" data-filter="Locs" type="button">Locs</button>
-        <button class="chip" data-filter="Protective" type="button">Protective</button>
-        <button class="chip" data-filter="Wigs" type="button">Wigs</button>
-      </div>
-      <div id="style-grid" class="style-grid"></div>
-    </div>
-  </section>
-
-  <section id="planner" class="section">
-    <div class="wrap">
-      <h2>Your planner</h2>
-      <p class="section-sub">Map your journey: what you are wearing now, what comes next, and what is on the horizon.</p>
-      <div class="planner-grid">
-        <div class="slot" data-slot="current">
-          <h3>Current</h3>
-          <p class="slot-empty">Nothing here yet. Add a style from the library.</p>
-          <div class="slot-body"></div>
+      <div class="dashboard-head">
+        <div>
+          <p class="eyebrow">Your hair, your crown</p>
+          <h1 id="greeting">Your hairstyle plan</h1>
+          <p class="lede" id="profile-line"></p>
         </div>
-        <div class="slot" data-slot="next">
-          <h3>Next</h3>
-          <p class="slot-empty">Your next look goes here.</p>
-          <div class="slot-body"></div>
-        </div>
-        <div class="slot" data-slot="upcoming">
-          <h3>Upcoming</h3>
-          <p class="slot-empty">Dream a little further ahead.</p>
-          <div class="slot-body"></div>
+        <div class="head-actions">
+          <button type="button" class="btn btn-ghost btn-small" id="retake-quiz">Retake quiz</button>
+          <button type="button" class="btn btn-primary btn-small" id="complete-current">Complete current style</button>
         </div>
       </div>
-      <div class="planner-actions">
-        <button id="save-plan" class="btn btn-primary" type="button">Save plan to history</button>
-        <button id="clear-plan" class="btn btn-ghost" type="button">Clear planner</button>
-      </div>
-      <h3 class="history-title">Style history</h3>
-      <ul id="history-list" class="history-list"></ul>
-      <p id="history-empty" class="slot-empty">No saved plans yet. Your saved journeys will appear here.</p>
-    </div>
-  </section>
 
-  <section id="care" class="section section-alt">
-    <div class="wrap">
-      <h2>Care basics</h2>
-      <p class="section-sub">Simple habits that keep every style — and the hair under it — healthy.</p>
-      <div class="care-grid">
-        <article class="care-card">
-          <h3>Moisture first</h3>
-          <p>Water-based leave-in, then seal with a light oil. Dry hair breaks; moisturised hair thrives under any style.</p>
-        </article>
-        <article class="care-card">
-          <h3>Protect at night</h3>
-          <p>A satin bonnet or pillowcase cuts friction and keeps braids, twists, and presses looking fresh longer.</p>
-        </article>
-        <article class="care-card">
-          <h3>Scalp care</h3>
-          <p>Cleanse your scalp every 1–2 weeks, even in protective styles. A calm scalp means better growth.</p>
-        </article>
-        <article class="care-card">
-          <h3>Rest between styles</h3>
-          <p>Give your hair a week of rest and deep conditioning between installs to keep edges and strands strong.</p>
-        </article>
+      <div id="tab-planner" class="tab-panel">
+        <h2>Smart planner</h2>
+        <p class="section-sub">Your schedule flows Current → Next → Upcoming. Open any slot to browse 10 matched options.</p>
+        <div id="timeline" class="timeline" aria-label="Schedule timeline"></div>
+        <div id="schedule-grid" class="schedule-grid"></div>
+      </div>
+
+      <div id="tab-library" class="tab-panel" hidden>
+        <h2>Hairstyle library</h2>
+        <p class="section-sub">Curated styles scored against your profile. Open one for details, tutorials, and planner actions.</p>
+        <div class="library-controls">
+          <div class="filters" role="group" aria-label="Filter by category">
+            <button type="button" class="chip is-active" data-filter="all">All</button>
+            <button type="button" class="chip" data-filter="Braids">Braids</button>
+            <button type="button" class="chip" data-filter="Natural">Natural</button>
+            <button type="button" class="chip" data-filter="Locs">Locs</button>
+            <button type="button" class="chip" data-filter="Protective">Protective</button>
+          </div>
+          <input type="search" id="library-search" placeholder="Search styles…" aria-label="Search styles" />
+        </div>
+        <div id="library-grid" class="style-grid"></div>
+      </div>
+
+      <div id="tab-tutorials" class="tab-panel" hidden>
+        <h2>At-home tutorials</h2>
+        <p class="section-sub">Step-by-step guides for styles you can do yourself, with tools, time, and difficulty.</p>
+        <div id="tutorial-grid" class="style-grid"></div>
+      </div>
+
+      <div id="tab-history" class="tab-panel" hidden>
+        <h2>Style history</h2>
+        <p class="section-sub">Styles you have completed, so you know what worked. Rate them to sharpen future matches.</p>
+        <div id="history-list" class="history-list"></div>
+        <p id="history-empty" class="empty-note">No completed styles yet. When you finish your current style, it will land here.</p>
+      </div>
+
+      <div id="tab-account" class="tab-panel" hidden>
+        <h2>Account &amp; profile</h2>
+        <div id="account-body" class="account-body"></div>
       </div>
     </div>
   </section>
 </main>
 
+<div id="modal-backdrop" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button type="button" class="modal-close" id="modal-close" aria-label="Close">×</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
 <footer class="site-footer">
   <div class="wrap">
-    <p><strong>Crowna</strong> — plan your crown. Built fresh as a lightweight web app; your profile and plans stay in your browser.</p>
+    <p><strong>Crowna</strong> — “Your hair, your crown. Never worry about what hairstyle to do next.” Your profile, plan, and history are saved in this browser.</p>
   </div>
 </footer>
 
