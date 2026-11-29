@@ -12,7 +12,7 @@
 <script>
 (function(){try{var t=localStorage.getItem("crowna-theme");if(!t){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="light";}})();
 </script>
-<link rel="stylesheet" href="styles.css?v=5" />
+<link rel="stylesheet" href="styles.css?v=6" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M10 70 L20 30 L40 55 L50 20 L60 55 L80 30 L90 70 Z' fill='%23c98a2d'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -26,6 +26,7 @@
     <nav class="nav" id="main-nav" hidden>
       <button type="button" data-view="planner" class="nav-btn is-active">Planner</button>
       <button type="button" data-view="library" class="nav-btn">Library</button>
+      <button type="button" data-view="tryon" class="nav-btn">Try-On</button>
       <button type="button" data-view="tutorials" class="nav-btn">Tutorials</button>
       <button type="button" data-view="history" class="nav-btn">History</button>
       <button type="button" data-view="account" class="nav-btn">Account</button>
@@ -79,6 +80,12 @@
         <div id="library-grid" class="style-grid"></div>
       </div>
 
+      <div id="tab-tryon" class="tab-panel" hidden>
+        <h2>AI hairstyle try-on</h2>
+        <p class="section-sub">Upload your photo, pick a hairstyle, and Crowna sends it to your free n8n workflow to preview the style on your face.</p>
+        <div id="tryon-body" class="tryon-body"></div>
+      </div>
+
       <div id="tab-tutorials" class="tab-panel" hidden>
         <h2>At-home tutorials</h2>
         <p class="section-sub">Step-by-step guides for styles you can do yourself, with tools, time, and difficulty.</p>
@@ -113,6 +120,6 @@
   </div>
 </footer>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

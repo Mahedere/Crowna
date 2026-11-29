@@ -13,10 +13,11 @@ Crowna is a personalized hairstyle planning application that helps women decide 
 - **At-Home Tutorials**: Step-by-step tutorials with tools, time, and difficulty for styles you prefer to do yourself.
 - **Style History**: Automatically tracks your past hairstyles so you know what worked. Rate styles to sharpen future matches.
 - **Account**: Sign up after the quiz to save your profile and plan. Accounts and data are stored in the browser in this web build.
+- **AI Hairstyle Try-On (n8n-ready)**: Signed-in users can upload a photo, choose a hairstyle, and send it to a free self-hosted n8n webhook workflow for an AI preview. The workflow can call a free hair-transfer route such as a HairFastGAN Hugging Face Space or a self-hosted GPU service; API tokens stay in n8n, not in Crowna.
 
 ## Tech
 
-This build is a dependency-free web app (HTML, CSS, JavaScript) so it can be hosted anywhere static files are served, including GitHub Pages. The original Crowna prototype used React Native with Expo and planned a Supabase backend (PostgreSQL, Auth, Storage); connecting a Supabase project later would enable cloud accounts and sync.
+This build is a dependency-free web app (HTML, CSS, JavaScript) so it can be hosted anywhere static files are served, including GitHub Pages. The original Crowna prototype used React Native with Expo and planned a Supabase backend (PostgreSQL, Auth, Storage); connecting a Supabase project later would enable cloud accounts, photo storage, and sync. AI Try-On uses an n8n webhook contract: Crowna sends the photo, hairstyle, reference image URL, color, and prompt as multipart form data; n8n returns an image file or JSON with `imageUrl` / `imageBase64`.
 
 ## Run it
 

@@ -152,6 +152,19 @@ h3 { color: var(--plum); }
 .rating-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .empty-note { color: var(--muted); }
 
+.tryon-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 20px; align-items: start; }
+.tryon-side { display: grid; gap: 18px; }
+.tryon-card { display: grid; gap: 14px; }
+.tryon-card h3 { margin: 0; }
+.tryon-form { margin-top: 0; }
+.tryon-form select { padding: 12px; border-radius: 10px; border: 1px solid var(--line); font: inherit; background: var(--surface); color: var(--ink); }
+.tryon-preview, .tryon-result { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(135deg, var(--gold-soft), var(--plum-soft)); display: block; }
+.tryon-consent { display: flex !important; align-items: flex-start; gap: 10px; font-weight: 600 !important; color: var(--ink) !important; }
+.tryon-consent input { width: 22px; height: 22px; flex: 0 0 auto; margin-top: 2px; }
+.tryon-status { min-height: 1.4em; margin: 0; color: var(--muted); font-weight: 700; }
+.tryon-status.is-error { color: #b03a3a; }
+.btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+
 .account-body { display: grid; gap: 18px; max-width: 640px; }
 .account-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
 .account-card dl { display: grid; grid-template-columns: 150px 1fr; gap: 8px 16px; margin: 0; }
@@ -212,7 +225,7 @@ input, select { font-size: 16px; }
     background: var(--nav-bg);
     border-top: 1px solid var(--line);
     padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px;
     box-shadow: 0 -6px 24px rgba(74, 43, 58, 0.08);
   }
   .nav-btn { padding: 10px 2px; font-size: 0.78rem; border-radius: 12px; min-height: 48px; }
@@ -240,6 +253,8 @@ input, select { font-size: 16px; }
   .slot-card .style-photo { aspect-ratio: 16 / 10; }
   .slot-actions .btn, .card-actions .link-btn { flex: 1 1 auto; text-align: center; }
 
+  .tryon-layout { grid-template-columns: 1fr; gap: 16px; }
+  .tryon-preview, .tryon-result { aspect-ratio: 4 / 5; }
   .library-controls { flex-direction: column; align-items: stretch; }
   .filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
   .chip { flex: 0 0 auto; }

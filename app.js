@@ -146,6 +146,10 @@ let onboardingStep = -1;
 let activeTab = "planner";
 let libraryFilter = "all";
 let librarySearch = "";
+let tryOnPhotoFile = null;
+let tryOnPhotoUrl = "";
+let tryOnResultUrl = "";
+let tryOnBusy = false;
 
 function loadState() {
   try {
@@ -161,6 +165,12 @@ function saveState() {
 
 function styleById(id) {
   return STYLES.find((s) => s.id === id);
+}
+
+function ensureTryOnState() {
+  if (!state.aiTryOn) state.aiTryOn = { webhookUrl: "", selectedStyleId: "knotless-braids", color: "" };
+  if (!styleById(state.aiTryOn.selectedStyleId)) state.aiTryOn.selectedStyleId = "knotless-braids";
+  return state.aiTryOn;
 }
 
 /* ---------- Matching ---------- */
@@ -381,6 +391,10 @@ function openStyleDetail(style, contextSlot) {
       btn.addEventListener("click", () => { setSlotStyle(type, style.id); closeModal(); switchTab("planner"); });
       actions.appendChild(btn);
     });
+    const tryAi = el("button", "btn btn-primary btn-small", "Try with AI");
+    tryAi.type = "button";
+    tryAi.addEventListener("click", () => { ensureTryOnState().selectedStyleId = style.id; saveState(); closeModal(); switchTab("tryon"); renderTryOn(); });
+    actions.appendChild(tryAi);
     if (contextSlot) {
       const pick = el("button", "btn btn-primary btn-small", "Choose for " + SLOT_LABELS[contextSlot]);
       pick.type = "button";
@@ -589,7 +603,7 @@ function renderLogin(card) {
 function switchTab(tab) {
   activeTab = tab;
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.view === tab));
-  ["planner", "library", "tutorials", "history", "account"].forEach((t) => {
+  ["planner", "library", "tryon", "tutorials", "history", "account"].forEach((t) => {
     $("tab-" + t).hidden = t !== tab;
   });
 }
@@ -660,6 +674,10 @@ function styleCard(style) {
   toNext.type = "button";
   toNext.addEventListener("click", () => { setSlotStyle("NEXT", style.id); switchTab("planner"); });
   actions.appendChild(toNext);
+  const tryAi = el("button", "link-btn", "Try with AI");
+  tryAi.type = "button";
+  tryAi.addEventListener("click", () => { ensureTryOnState().selectedStyleId = style.id; saveState(); switchTab("tryon"); renderTryOn(); });
+  actions.appendChild(tryAi);
   card.appendChild(actions);
   return card;
 }
@@ -673,6 +691,320 @@ function renderLibrary() {
     .filter(({ style }) => !q || style.name.toLowerCase().includes(q) || style.description.toLowerCase().includes(q))
     .forEach(({ style }) => grid.appendChild(styleCard(style)));
   if (!grid.children.length) grid.appendChild(el("p", "empty-note", "No styles match that search yet."));
+}
+
+function selectedTryOnStyle() {
+  return styleById(ensureTryOnState().selectedStyleId) || STYLES[0];
+}
+
+function tryOnPrompt(style) {
+  const settings = ensureTryOnState();
+  const color = settings.color ? " Hair color: " + settings.color + "." : " Keep the person's natural hair color unless the reference clearly shows another color.";
+  return "Create a realistic hairstyle try-on preview. Keep the same person, face, skin tone, expression, pose, clothing, and background. Change only the hair to: " + style.name + " (" + style.category + "). " + style.description + color + " Make the hairline, edges, volume, and lighting look natural.";
+}
+
+function setTryOnStatus(message, isError) {
+  const status = $("tryon-status");
+  if (!status) return;
+  status.textContent = message || "";
+  status.classList.toggle("is-error", !!isError);
+}
+
+async function parseTryOnResponse(response) {
+  const contentType = response.headers.get("content-type") || "";
+  if (!response.ok) {
+    let detail = "";
+    try { detail = await response.text(); } catch (e) { /* ignore */ }
+    throw new Error("n8n returned " + response.status + (detail ? ": " + detail.slice(0, 180) : "."));
+  }
+  if (contentType.includes("application/json")) {
+    const data = await response.json();
+    const nested = data.data || {};
+    const url = data.imageUrl || data.image_url || data.url || nested.imageUrl || nested.image_url || nested.url;
+    if (url) return url;
+    const base64 = data.imageBase64 || data.base64 || nested.imageBase64 || nested.base64;
+    if (base64) return base64.startsWith("data:") ? base64 : "data:" + (data.mimeType || nested.mimeType || "image/png") + ";base64," + base64;
+    throw new Error(data.message || nested.message || "n8n returned JSON without an image. Return imageUrl, imageBase64, or an image file.");
+  }
+  const blob = await response.blob();
+  if (!blob.type.startsWith("image/")) throw new Error("n8n did not return an image file or image JSON.");
+  return URL.createObjectURL(blob);
+}
+
+async function generateTryOn() {
+  const settings = ensureTryOnState();
+  const style = selectedTryOnStyle();
+  const consent = $("tryon-consent");
+  if (!(state.account && state.session)) { setTryOnStatus("Create an account or log in before using AI Try-On.", true); return; }
+  if (!tryOnPhotoFile) { setTryOnStatus("Upload a clear photo of your face first.", true); return; }
+  if (!consent || !consent.checked) { setTryOnStatus("Please confirm this is your photo and you agree to send it to your n8n workflow.", true); return; }
+  let webhook;
+  try { webhook = new URL(settings.webhookUrl.trim()); } catch (e) { setTryOnStatus("Paste your n8n production webhook URL first.", true); return; }
+  if (webhook.protocol !== "https:") { setTryOnStatus("Use an HTTPS n8n webhook URL so the browser can send the photo safely.", true); return; }
+
+  tryOnBusy = true;
+  renderTryOn();
+  setTryOnStatus("Sending your photo to n8n… this can take a little while.");
+  try {
+    const form = new FormData();
+    form.append("photo", tryOnPhotoFile);
+    form.append("styleId", style.id);
+    form.append("styleName", style.name);
+    form.append("category", style.category);
+    form.append("referenceImageUrl", styleImage(style));
+    form.append("color", settings.color || "");
+    form.append("prompt", tryOnPrompt(style));
+    form.append("profile", JSON.stringify({ hairType: state.profile.hairType || "", texture: state.profile.texture || "", length: state.profile.length || "", faceShape: state.profile.faceShape || "" }));
+    form.append("source", "crowna-web");
+    const response = await fetch(webhook.toString(), { method: "POST", body: form });
+    const resultUrl = await parseTryOnResponse(response);
+    if (tryOnResultUrl && tryOnResultUrl.startsWith("blob:")) URL.revokeObjectURL(tryOnResultUrl);
+    tryOnResultUrl = resultUrl;
+    tryOnBusy = false;
+    renderTryOn();
+    setTryOnStatus("Done. This is an AI preview, so check the hairline and volume before booking the style.");
+  } catch (error) {
+    tryOnBusy = false;
+    renderTryOn();
+    setTryOnStatus(error.message || "The n8n workflow could not create the preview. Check that it is active and returns an image.", true);
+  }
+}
+
+function downloadN8nWorkflow() {
+  const workflow = {
+    name: "Crowna AI Hairstyle Try-On",
+    nodes: [
+      {
+        parameters: { httpMethod: "POST", path: "crowna-ai-tryon", responseMode: "responseNode", options: {} },
+        id: "crowna-webhook",
+        name: "Crowna Webhook",
+        type: "n8n-nodes-base.webhook",
+        typeVersion: 2,
+        position: [240, 300],
+        webhookId: "crowna-ai-tryon"
+      },
+      {
+        parameters: { content: "Free route: self-host n8n Community. Replace the HTTP Request URL with your free HairFastGAN/Hugging Face Space endpoint or your own GPU service. Keep tokens in n8n credentials, never in Crowna. Return JSON with imageUrl or imageBase64, or return the image file directly.", height: 220, width: 420 },
+        id: "crowna-note",
+        name: "Setup note",
+        type: "n8n-nodes-base.stickyNote",
+        typeVersion: 1,
+        position: [240, 80]
+      },
+      {
+        parameters: {
+          method: "POST",
+          url: "https://YOUR-FREE-HAIR-MODEL-ENDPOINT.example/generate",
+          sendBody: true,
+          contentType: "multipart-form-data",
+          bodyParameters: { parameters: [
+            { name: "photo", value: "={{ $binary.photo }}" },
+            { name: "styleName", value: "={{ $json.body.styleName }}" },
+            { name: "referenceImageUrl", value: "={{ $json.body.referenceImageUrl }}" },
+            { name: "prompt", value: "={{ $json.body.prompt }}" }
+          ] },
+          options: { response: { response: { responseFormat: "json" } } }
+        },
+        id: "hair-model",
+        name: "Call free hair model",
+        type: "n8n-nodes-base.httpRequest",
+        typeVersion: 4.2,
+        position: [520, 300]
+      },
+      {
+        parameters: {
+          respondWith: "json",
+          responseBody: "={{ { imageUrl: $json.imageUrl || $json.image_url || $json.url || '', imageBase64: $json.imageBase64 || $json.base64 || '', message: $json.message || 'Configure the hair model endpoint to return imageUrl or imageBase64.' } }}",
+          options: { responseHeaders: { entries: [{ name: "Access-Control-Allow-Origin", value: "https://mahedere.github.io" }] } }
+        },
+        id: "crowna-respond",
+        name: "Respond to Crowna",
+        type: "n8n-nodes-base.respondToWebhook",
+        typeVersion: 1.4,
+        position: [800, 300]
+      }
+    ],
+    connections: {
+      "Crowna Webhook": { main: [[{ node: "Call free hair model", type: "main", index: 0 }]] },
+      "Call free hair model": { main: [[{ node: "Respond to Crowna", type: "main", index: 0 }]] }
+    },
+    settings: { executionOrder: "v1" },
+    staticData: null,
+    pinData: {}
+  };
+  const blob = new Blob([JSON.stringify(workflow, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "crowna-ai-tryon-n8n-workflow.json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function renderTryOn() {
+  const body = $("tryon-body");
+  if (!body) return;
+  const settings = ensureTryOnState();
+  const style = selectedTryOnStyle();
+  body.innerHTML = "";
+
+  const layout = el("div", "tryon-layout");
+  const formCard = el("div", "account-card tryon-card");
+  formCard.appendChild(el("h3", null, "Create your preview"));
+
+  if (!(state.account && state.session)) {
+    formCard.appendChild(el("p", null, "AI Try-On is for signed-in Crowna users. Create your free account first, then come back here to upload your photo."));
+    const signup = el("button", "btn btn-primary btn-small", "Create account");
+    signup.type = "button";
+    signup.addEventListener("click", () => { onboardingStep = QUESTIONS.length; renderOnboarding(); });
+    formCard.appendChild(signup);
+    layout.appendChild(formCard);
+    body.appendChild(layout);
+    return;
+  }
+
+  const form = el("div", "form-grid tryon-form");
+  const photoLabel = el("label", null, "Your photo");
+  const photoInput = document.createElement("input");
+  photoInput.type = "file";
+  photoInput.accept = "image/*";
+  photoInput.id = "tryon-photo";
+  photoLabel.appendChild(photoInput);
+  form.appendChild(photoLabel);
+
+  const photoPreview = document.createElement("img");
+  photoPreview.className = "tryon-preview";
+  photoPreview.alt = "Your uploaded photo preview";
+  if (tryOnPhotoUrl) photoPreview.src = tryOnPhotoUrl; else photoPreview.hidden = true;
+  form.appendChild(photoPreview);
+
+  const styleLabel = el("label", null, "Hairstyle");
+  const styleSelect = document.createElement("select");
+  styleSelect.id = "tryon-style";
+  rankedStyles().forEach(({ style: optionStyle, score }) => {
+    const option = document.createElement("option");
+    option.value = optionStyle.id;
+    option.textContent = optionStyle.name + " · " + score + "% match";
+    option.selected = optionStyle.id === style.id;
+    styleSelect.appendChild(option);
+  });
+  styleLabel.appendChild(styleSelect);
+  form.appendChild(styleLabel);
+
+  const refPreview = document.createElement("img");
+  refPreview.className = "tryon-preview";
+  refPreview.src = styleImage(style);
+  refPreview.alt = style.name + " reference hairstyle";
+  refPreview.addEventListener("error", () => { refPreview.hidden = true; });
+  form.appendChild(refPreview);
+
+  const colorLabel = el("label", null, "Hair color");
+  const colorSelect = document.createElement("select");
+  colorSelect.id = "tryon-color";
+  [["", "Keep natural / reference color"], ["Natural black", "Natural black"], ["Dark brown", "Dark brown"], ["Brown", "Brown"], ["Honey blonde", "Honey blonde"], ["Burgundy", "Burgundy"], ["Copper", "Copper"]].forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    option.selected = value === settings.color;
+    colorSelect.appendChild(option);
+  });
+  colorLabel.appendChild(colorSelect);
+  form.appendChild(colorLabel);
+
+  const webhookLabel = el("label", null, "n8n webhook URL");
+  const webhookInput = document.createElement("input");
+  webhookInput.type = "url";
+  webhookInput.id = "tryon-webhook";
+  webhookInput.placeholder = "https://your-n8n.example/webhook/crowna-ai-tryon";
+  webhookInput.value = settings.webhookUrl || "";
+  webhookLabel.appendChild(webhookInput);
+  form.appendChild(webhookLabel);
+  form.appendChild(el("p", "form-note", "Your photo is sent only when you tap Generate. Use your own photo, front-facing, with good light and your hair visible."));
+
+  const consentLabel = el("label", "tryon-consent");
+  const consent = document.createElement("input");
+  consent.type = "checkbox";
+  consent.id = "tryon-consent";
+  consentLabel.appendChild(consent);
+  consentLabel.appendChild(document.createTextNode(" This is my photo and I agree to send it to my n8n workflow for a hairstyle preview."));
+  form.appendChild(consentLabel);
+
+  const generate = el("button", "btn btn-primary btn-block", tryOnBusy ? "Creating preview…" : "Generate AI preview");
+  generate.type = "button";
+  generate.id = "tryon-generate";
+  form.appendChild(generate);
+  const status = el("p", "tryon-status");
+  status.id = "tryon-status";
+  form.appendChild(status);
+  formCard.appendChild(form);
+  layout.appendChild(formCard);
+
+  const side = el("div", "tryon-side");
+  const resultCard = el("div", "account-card tryon-card");
+  resultCard.appendChild(el("h3", null, "Result"));
+  if (tryOnResultUrl) {
+    const resultImg = document.createElement("img");
+    resultImg.className = "tryon-result";
+    resultImg.src = tryOnResultUrl;
+    resultImg.alt = "AI hairstyle try-on result";
+    resultCard.appendChild(resultImg);
+    const download = el("a", "btn btn-ghost btn-small", "Download preview");
+    download.href = tryOnResultUrl;
+    download.download = "crowna-ai-tryon.png";
+    download.target = "_blank";
+    download.rel = "noopener";
+    resultCard.appendChild(download);
+  } else {
+    resultCard.appendChild(el("p", null, "Your AI preview will appear here after n8n returns the generated image."));
+  }
+  side.appendChild(resultCard);
+
+  const setupCard = el("div", "account-card tryon-card");
+  setupCard.appendChild(el("h3", null, "Free n8n setup"));
+  const steps = el("ol", "tutorial-steps");
+  [
+    "Self-host n8n Community on a free/always-on host you control, with HTTPS.",
+    "Import the workflow below, then point the HTTP Request node to a free hair model route such as a HairFastGAN Hugging Face Space or your own GPU service.",
+    "Keep any Hugging Face token inside n8n credentials. Do not paste tokens into Crowna.",
+    "Activate the workflow, copy the production webhook URL, and paste it here."
+  ].forEach((step) => steps.appendChild(el("li", null, step)));
+  setupCard.appendChild(steps);
+  const workflowBtn = el("button", "btn btn-ghost btn-small", "Download n8n workflow");
+  workflowBtn.type = "button";
+  workflowBtn.addEventListener("click", downloadN8nWorkflow);
+  setupCard.appendChild(workflowBtn);
+  setupCard.appendChild(el("p", "form-note", "This web build’s signup is local to the browser. For public multi-user accounts and photo storage, connect Supabase free Auth/Storage later; n8n only runs the AI workflow."));
+  side.appendChild(setupCard);
+  layout.appendChild(side);
+  body.appendChild(layout);
+
+  const updateGenerate = () => {
+    generate.disabled = tryOnBusy || !tryOnPhotoFile || !consent.checked || !webhookInput.value.trim();
+  };
+  photoInput.addEventListener("change", () => {
+    const file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { setTryOnStatus("Please choose an image file.", true); return; }
+    if (file.size > 10 * 1024 * 1024) { setTryOnStatus("Please choose a photo under 10 MB.", true); return; }
+    if (tryOnPhotoUrl) URL.revokeObjectURL(tryOnPhotoUrl);
+    tryOnPhotoFile = file;
+    tryOnPhotoUrl = URL.createObjectURL(file);
+    photoPreview.src = tryOnPhotoUrl;
+    photoPreview.hidden = false;
+    setTryOnStatus("Photo ready. Pick a hairstyle and tap Generate.");
+    updateGenerate();
+  });
+  styleSelect.addEventListener("change", () => {
+    settings.selectedStyleId = styleSelect.value;
+    saveState();
+    renderTryOn();
+  });
+  colorSelect.addEventListener("change", () => { settings.color = colorSelect.value; saveState(); });
+  webhookInput.addEventListener("input", () => { settings.webhookUrl = webhookInput.value.trim(); saveState(); updateGenerate(); });
+  consent.addEventListener("change", updateGenerate);
+  generate.addEventListener("click", generateTryOn);
+  updateGenerate();
 }
 
 function renderTutorials() {
@@ -802,6 +1134,7 @@ function renderMain() {
   $("profile-line").textContent = profileLine();
   renderPlanner();
   renderLibrary();
+  renderTryOn();
   renderTutorials();
   renderHistory();
   renderAccount();
