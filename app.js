@@ -179,12 +179,19 @@ function matchFor(style) {
   }
   if (p.goal && style.goals.includes(p.goal)) { score += 8; reasons.push("supports your goal: " + GOAL_LABELS[p.goal].toLowerCase()); }
   const past = state.history.filter((h) => h.styleId === style.id);
-  if (past.some((h) => h.rating === "loved")) { score += 4; reasons.push("you loved it before"); }
-  if (past.some((h) => h.rating === "not-again")) { score -= 18; }
+  let caution = "";
+  if (past.some((h) => h.rating === "loved")) { score += 6; reasons.unshift("you loved it before"); }
+  else if (past.some((h) => h.rating === "okay")) { score += 2; reasons.push("it worked okay for you before"); }
+  if (past.some((h) => h.rating === "not-again")) { score -= 18; caution = " You marked it “not again” before, so it ranks lower."; }
+  const categoryHistory = state.history.filter((h) => h.styleId !== style.id && (h.category || (styleById(h.styleId) || {}).category) === style.category);
+  const lovedSimilar = categoryHistory.filter((h) => h.rating === "loved").length;
+  const passedSimilar = categoryHistory.filter((h) => h.rating === "not-again").length;
+  if (lovedSimilar) { score += Math.min(6, lovedSimilar * 3); reasons.unshift("similar to " + style.category.toLowerCase() + " styles you loved"); }
+  if (passedSimilar > lovedSimilar) { score -= Math.min(6, passedSimilar * 3); if (!caution) caution = " You passed on similar styles before, so it ranks a little lower."; }
   score = Math.max(35, Math.min(99, score));
-  const why = reasons.length
+  const why = (reasons.length
     ? "Why it matches: " + reasons.slice(0, 3).join(", ") + "."
-    : "A versatile pick that works across hair types and routines.";
+    : "A versatile pick that works across hair types and routines.") + caution;
   return { score, why };
 }
 
