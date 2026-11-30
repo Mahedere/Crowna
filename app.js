@@ -144,6 +144,7 @@ const STORAGE_KEY = "crowna-v2";
 let state = loadState();
 let onboardingStep = -1;
 let activeTab = "planner";
+let calendarCursor = null;
 let libraryFilter = "all";
 let librarySearch = "";
 let tryOnPhotoFile = null;
@@ -638,7 +639,7 @@ function renderLogin(card) {
 function switchTab(tab) {
   activeTab = tab;
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.view === tab));
-  ["planner", "library", "tryon", "tutorials", "history", "account"].forEach((t) => {
+  ["planner", "calendar", "library", "tryon", "tutorials", "history", "account"].forEach((t) => {
     $("tab-" + t).hidden = t !== tab;
   });
 }
@@ -689,6 +690,79 @@ function renderPlanner() {
     card.appendChild(actions);
     grid.appendChild(card);
   });
+}
+
+function dateOnly(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function renderCalendar() {
+  const body = $("calendar-body");
+  if (!body) return;
+  body.innerHTML = "";
+  if (!state.schedule.length) {
+    body.appendChild(el("p", "empty-note", "Finish your profile first, then your selected styles will appear here by date."));
+    return;
+  }
+  const firstSlot = state.schedule[0];
+  const cursor = calendarCursor ? new Date(calendarCursor) : dateOnly(new Date(firstSlot.startDate));
+  const year = cursor.getFullYear();
+  const month = cursor.getMonth();
+  const monthStart = new Date(year, month, 1);
+  const monthEnd = new Date(year, month + 1, 0);
+  const controls = el("div", "calendar-controls");
+  const prev = el("button", "btn btn-ghost btn-small", "Previous");
+  prev.type = "button";
+  prev.addEventListener("click", () => { calendarCursor = new Date(year, month - 1, 1).toISOString(); renderCalendar(); });
+  const title = el("h3", "calendar-title", monthStart.toLocaleDateString(undefined, { month: "long", year: "numeric" }));
+  const next = el("button", "btn btn-ghost btn-small", "Next");
+  next.type = "button";
+  next.addEventListener("click", () => { calendarCursor = new Date(year, month + 1, 1).toISOString(); renderCalendar(); });
+  controls.appendChild(prev);
+  controls.appendChild(title);
+  controls.appendChild(next);
+  body.appendChild(controls);
+
+  const grid = el("div", "calendar-grid");
+  ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((day) => grid.appendChild(el("div", "calendar-weekday", day)));
+  for (let i = 0; i < monthStart.getDay(); i++) grid.appendChild(el("div", "calendar-day is-empty"));
+  const today = dateOnly(new Date());
+  for (let day = 1; day <= monthEnd.getDate(); day++) {
+    const date = new Date(year, month, day);
+    const cell = el("div", "calendar-day" + (date.getTime() === today.getTime() ? " is-today" : ""));
+    cell.appendChild(el("span", "calendar-date", String(day)));
+    state.schedule.forEach((slot) => {
+      const start = dateOnly(new Date(slot.startDate));
+      const end = dateOnly(new Date(slot.endDate));
+      if (date >= start && date <= end) {
+        const style = styleById(slot.styleId);
+        const label = el("span", "calendar-style cal-" + slot.type.toLowerCase(), SLOT_LABELS[slot.type] + ": " + style.name);
+        label.title = style.name + " · " + fmtDate(new Date(slot.startDate)) + " – " + fmtDate(new Date(slot.endDate));
+        cell.appendChild(label);
+      }
+    });
+    grid.appendChild(cell);
+  }
+  body.appendChild(grid);
+
+  const agenda = el("div", "calendar-agenda");
+  agenda.appendChild(el("h3", null, "Selected styles"));
+  state.schedule.forEach((slot) => {
+    const style = styleById(slot.styleId);
+    const item = el("article", "calendar-agenda-item");
+    item.appendChild(photoFigure(style, SLOT_LABELS[slot.type]));
+    const main = el("div", "calendar-agenda-main");
+    main.appendChild(el("p", "slot-type", SLOT_LABELS[slot.type] + (slot.status === "active" ? " · Active" : " · Planned")));
+    main.appendChild(el("h4", null, style.name));
+    main.appendChild(el("p", "slot-dates", fmtDate(new Date(slot.startDate)) + " – " + fmtDate(new Date(slot.endDate)) + " · " + style.durationLabel));
+    const details = el("button", "link-btn", "Details & tutorial");
+    details.type = "button";
+    details.addEventListener("click", () => openStyleDetail(style, slot.type));
+    main.appendChild(details);
+    item.appendChild(main);
+    agenda.appendChild(item);
+  });
+  body.appendChild(agenda);
 }
 
 function styleCard(style) {
@@ -1037,6 +1111,7 @@ function renderMain() {
   $("greeting").textContent = name ? name + ", your hairstyle plan" : "Your hairstyle plan";
   $("profile-line").textContent = profileLine();
   renderPlanner();
+  renderCalendar();
   renderLibrary();
   renderTryOn();
   renderTutorials();
