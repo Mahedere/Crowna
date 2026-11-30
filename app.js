@@ -212,7 +212,27 @@ function rankedStyles() {
 }
 
 function topOptions(count) {
-  return rankedStyles().slice(0, count || 10);
+  const limit = count || 10;
+  const ranked = rankedStyles();
+  // Keep alternatives genuinely varied: cap how many slots one category can
+  // take in the first pass, then fill any gaps by score.
+  const perCategoryCap = Math.max(2, Math.ceil(limit / 4));
+  const selected = [];
+  const categoryCounts = {};
+  for (const entry of ranked) {
+    if (selected.length >= limit) break;
+    const category = entry.style.category;
+    if ((categoryCounts[category] || 0) >= perCategoryCap) continue;
+    selected.push(entry);
+    categoryCounts[category] = (categoryCounts[category] || 0) + 1;
+  }
+  if (selected.length < limit) {
+    for (const entry of ranked) {
+      if (selected.length >= limit) break;
+      if (!selected.includes(entry)) selected.push(entry);
+    }
+  }
+  return selected.sort((a, b) => b.score - a.score);
 }
 
 /* ---------- Schedule ---------- */
@@ -412,7 +432,7 @@ function openSlotOptions(slotType) {
     const title = el("h2", null, "10 options for " + SLOT_LABELS[slotType]);
     title.id = "modal-title";
     body.appendChild(title);
-    body.appendChild(el("p", "section-sub", "Ranked by match score for your profile. Pick one to update this slot."));
+    body.appendChild(el("p", "section-sub", "Ranked by match score for your profile and balanced across categories, so you see real alternatives. Pick one to update this slot."));
     const list = el("div", "option-list");
     options.forEach(({ style, score, why }) => {
       const item = el("div", "option-item");

@@ -8,7 +8,7 @@ Crowna is a personalized hairstyle planning application that helps women decide 
 
 - **Personalized Hair Profile**: Quick onboarding quiz to determine your hair type, texture, length, face shape, maintenance level, hair goal, and porosity.
 - **Smart Hairstyle Planner**: A calendar view (Current → Next → Upcoming) that suggests styles tailored to you, with dates based on how long each style lasts.
-- **10 Options Per Slot**: Don't like the primary recommendation? Browse 10 alternative styles with match scores and reasons.
+- **10 Options Per Slot**: Don't like the primary recommendation? Browse 10 alternative styles with match scores and reasons, balanced across categories so the alternatives stay varied.
 - **Hairstyle Library**: Browse curated styles with categories like Braids, Natural, Locs, and Protective.
 - **At-Home Tutorials**: Step-by-step tutorials with tools, time, and difficulty for styles you prefer to do yourself.
 - **Style History**: Automatically tracks your past hairstyles so you know what worked. Rate styles to sharpen future matches.
