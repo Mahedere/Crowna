@@ -33,46 +33,46 @@ const STYLES = [
 ];
 
 const QUESTIONS = [
-  { id: "hairType", title: "What is your hair type?", subtitle: "This helps us find styles that work naturally with your texture.", options: [
-    { value: "Straight", label: "Straight (Type 1)" },
-    { value: "Wavy", label: "Wavy (Type 2)" },
-    { value: "Curly", label: "Curly (Type 3)" },
-    { value: "Coily", label: "Coily (Type 4)" }
+  { id: "hairType", title: "What is your hair type?", subtitle: "Pick the closest match. If you are unsure, check your hair when it is clean, wet, and has no product.", helpTitle: "How to check your hair type", help: ["Wash your hair and let it dry without styling it.", "Look at one small section: straight hair falls flat, wavy hair bends in loose S shapes, curly hair forms clear curls, and coily hair forms tight coils or zigzags.", "If your hair shrinks a lot when dry, it is usually curly or coily."], guideLabel: "Watch: how to find your hair type", guideUrl: "https://www.youtube.com/results?search_query=how+to+find+your+hair+type+1+2+3+4", options: [
+    { value: "Straight", label: "Straight (Type 1)", hint: "No curl pattern; hair falls flat" },
+    { value: "Wavy", label: "Wavy (Type 2)", hint: "Loose S-shaped bends" },
+    { value: "Curly", label: "Curly (Type 3)", hint: "Clear curls or ringlets" },
+    { value: "Coily", label: "Coily (Type 4)", hint: "Tight coils, zigzags, or lots of shrinkage" }
   ]},
-  { id: "texture", title: "How would you describe your hair texture?", subtitle: "Texture affects which styles hold best and how much hair a style needs.", options: [
-    { value: "Fine", label: "Fine (thin strands)" },
-    { value: "Medium", label: "Medium" },
-    { value: "Thick", label: "Thick (full & dense)" }
+  { id: "texture", title: "How thick does one strand feel?", subtitle: "Texture is about one strand, not how much hair you have.", helpTitle: "Quick strand check", help: ["Take one clean strand and roll it between your fingers.", "Fine hair is hard to feel. Medium hair feels like a normal thread. Thick hair feels coarse and easy to feel.", "If you cannot tell, choose Medium."], guideLabel: "Watch: fine vs medium vs thick hair", guideUrl: "https://www.youtube.com/results?search_query=how+to+tell+if+hair+is+fine+medium+thick+strand+test", options: [
+    { value: "Fine", label: "Fine", hint: "One strand feels barely there" },
+    { value: "Medium", label: "Medium", hint: "One strand feels like a thread" },
+    { value: "Thick", label: "Thick", hint: "One strand feels coarse and strong" }
   ]},
-  { id: "length", title: "How long is your hair?", subtitle: "Length determines which styles are possible for you right now.", options: [
-    { value: "Short", label: "Short (Ear to chin)" },
-    { value: "Medium", label: "Medium (Shoulder)" },
-    { value: "Long", label: "Long (Mid-back +)" }
+  { id: "length", title: "How long is your hair?", subtitle: "Use the longest part of your hair when gently stretched.", helpTitle: "How to choose length", help: ["Short: around ears, chin, or above the shoulders.", "Medium: around shoulders to collarbone.", "Long: below shoulders, mid-back, or longer."], options: [
+    { value: "Short", label: "Short", hint: "Ear to chin, or above shoulders" },
+    { value: "Medium", label: "Medium", hint: "Around shoulders or collarbone" },
+    { value: "Long", label: "Long", hint: "Below shoulders to mid-back or longer" }
   ]},
-  { id: "faceShape", title: "What is your face shape?", subtitle: "We use this to favour styles that frame your face beautifully.", options: [
-    { value: "Oval", label: "Oval" },
-    { value: "Round", label: "Round" },
-    { value: "Square", label: "Square" },
-    { value: "Heart", label: "Heart" },
-    { value: "Oblong", label: "Oblong / Long" },
-    { value: "Diamond", label: "Diamond" }
+  { id: "faceShape", title: "What is your face shape?", subtitle: "Pick the closest shape. It only helps Crowna favour flattering styles.", helpTitle: "How to check your face shape", help: ["Pull your hair back and look in a mirror or front photo.", "Compare forehead, cheekbones, jaw, and face length.", "Oval is balanced, round is soft and wide at the cheeks, square has a strong jaw, heart is wider at the forehead, oblong is longer than wide, and diamond is widest at the cheekbones."], guideLabel: "Watch: how to find your face shape", guideUrl: "https://www.youtube.com/results?search_query=how+to+find+your+face+shape+mirror", options: [
+    { value: "Oval", label: "Oval", hint: "Balanced forehead, cheeks, and jaw" },
+    { value: "Round", label: "Round", hint: "Soft curves; cheeks look widest" },
+    { value: "Square", label: "Square", hint: "Strong jaw and forehead" },
+    { value: "Heart", label: "Heart", hint: "Forehead wider than chin" },
+    { value: "Oblong", label: "Oblong / Long", hint: "Face looks longer than wide" },
+    { value: "Diamond", label: "Diamond", hint: "Cheekbones are the widest part" }
   ]},
-  { id: "maintenance", title: "What is your preferred maintenance level?", subtitle: "How much time do you want to spend on your hair daily?", options: [
-    { value: "Low", label: "Low (Wash & Go)" },
-    { value: "Medium", label: "Medium (Some styling)" },
-    { value: "High", label: "High (Intricate styles)" }
+  { id: "maintenance", title: "How much hair care do you want?", subtitle: "Choose what fits your real routine, not your ideal routine.", helpTitle: "What these mean", help: ["Low: quick styles, little daily fixing.", "Medium: some styling, refreshing, or wrapping at night.", "High: you enjoy detailed styling and more frequent care."], options: [
+    { value: "Low", label: "Low", hint: "Quick and simple most days" },
+    { value: "Medium", label: "Medium", hint: "Some styling or refreshing" },
+    { value: "High", label: "High", hint: "I enjoy detailed styling" }
   ]},
-  { id: "goal", title: "What is your main hair goal?", subtitle: "We will tailor recommendations to help you reach it.", options: [
-    { value: "growth", label: "Growth & Length Retention" },
-    { value: "moisture", label: "Moisture & Hydration" },
-    { value: "definition", label: "Definition & Volume" },
-    { value: "protection", label: "Protection (Low Manipulation)" }
+  { id: "goal", title: "What is your main hair goal?", subtitle: "Pick the one you care about most right now.", helpTitle: "Choosing a goal", help: ["Growth: keep length and reduce breakage.", "Moisture: hair feels dry often.", "Definition: you want curls, volume, or shape to show more.", "Protection: you want styles that leave your hair alone."], options: [
+    { value: "growth", label: "Growth & Length Retention", hint: "Keep length and reduce breakage" },
+    { value: "moisture", label: "Moisture & Hydration", hint: "Hair feels dry often" },
+    { value: "definition", label: "Definition & Volume", hint: "Curls and shape should show" },
+    { value: "protection", label: "Protection (Low Manipulation)", hint: "Leave hair alone more" }
   ]},
-  { id: "porosity", title: "Do you know your hair porosity?", subtitle: "This affects how your hair absorbs and retains moisture.", options: [
-    { value: "Low", label: "Low (Products sit on top)" },
-    { value: "Normal", label: "Normal (Easy to manage)" },
-    { value: "High", label: "High (Absorbs quickly, dries fast)" },
-    { value: "Unsure", label: "I am not sure" }
+  { id: "porosity", title: "Do you know your hair porosity?", subtitle: "Porosity is how easily your hair takes in water and products. It is okay to choose “I am not sure.”", helpTitle: "Simple porosity clues", help: ["Low: water and products sit on top; hair takes time to get wet.", "Normal: hair gets wet and dries at a normal speed.", "High: hair soaks up water fast, dries fast, and may feel dry again quickly.", "The glass-of-water test is not always reliable, so use how your hair behaves most days."], guideLabel: "Watch: hair porosity explained", guideUrl: "https://www.youtube.com/results?search_query=hair+porosity+test+low+normal+high+porosity", options: [
+    { value: "Low", label: "Low", hint: "Products sit on top; slow to get wet" },
+    { value: "Normal", label: "Normal", hint: "Easy to manage; normal drying time" },
+    { value: "High", label: "High", hint: "Absorbs quickly and dries fast" },
+    { value: "Unsure", label: "I am not sure", hint: "Crowna will use balanced suggestions" }
   ]}
 ];
 
@@ -507,10 +507,27 @@ function renderOnboarding() {
     card.appendChild(el("p", "step-text", "Step " + (onboardingStep + 1) + " of " + QUESTIONS.length));
     card.appendChild(el("h2", "question", q.title));
     card.appendChild(el("p", "q-subtitle", q.subtitle));
+    if (q.help && q.help.length) {
+      const help = el("div", "quiz-help");
+      help.appendChild(el("h3", null, q.helpTitle || "Not sure?"));
+      const steps = el("ul", "quiz-help-list");
+      q.help.forEach((item) => steps.appendChild(el("li", null, item)));
+      help.appendChild(steps);
+      if (q.guideUrl) {
+        const guide = el("a", "guide-link", q.guideLabel || "Watch a quick guide");
+        guide.href = q.guideUrl;
+        guide.target = "_blank";
+        guide.rel = "noopener";
+        help.appendChild(guide);
+      }
+      card.appendChild(help);
+    }
     const list = el("div", "options-list");
     q.options.forEach((opt) => {
-      const btn = el("button", "option-btn" + (state.profile[q.id] === opt.value ? " is-selected" : ""), opt.label);
+      const btn = el("button", "option-btn" + (state.profile[q.id] === opt.value ? " is-selected" : ""));
       btn.type = "button";
+      btn.appendChild(el("span", "option-label", opt.label));
+      if (opt.hint) btn.appendChild(el("span", "option-hint", opt.hint));
       btn.addEventListener("click", () => {
         state.profile[q.id] = opt.value;
         saveState();
