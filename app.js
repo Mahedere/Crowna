@@ -150,7 +150,7 @@ let tryOnPhotoFile = null;
 let tryOnPhotoUrl = "";
 let tryOnResultUrl = "";
 let tryOnBusy = false;
-const DEFAULT_TRYON_WEBHOOK = "https://fedora.tail8833bd.ts.net/webhook/crowna-ai-tryon";
+const DEFAULT_TRYON_WEBHOOK = "";
 
 function loadState() {
   try {
@@ -169,9 +169,8 @@ function styleById(id) {
 }
 
 function ensureTryOnState() {
-  if (!state.aiTryOn) state.aiTryOn = { webhookUrl: DEFAULT_TRYON_WEBHOOK, selectedStyleId: "knotless-braids", color: "" };
-  if (!state.aiTryOn.webhookUrl) state.aiTryOn.webhookUrl = DEFAULT_TRYON_WEBHOOK;
-  if (state.aiTryOn.webhookUrl.includes("fedora.tail18833bd.ts.net")) state.aiTryOn.webhookUrl = DEFAULT_TRYON_WEBHOOK;
+  if (!state.aiTryOn) state.aiTryOn = { webhookUrl: "", selectedStyleId: "knotless-braids", color: "" };
+  state.aiTryOn.webhookUrl = "";
   if (!styleById(state.aiTryOn.selectedStyleId)) state.aiTryOn.selectedStyleId = "knotless-braids";
   return state.aiTryOn;
 }
@@ -414,10 +413,6 @@ function openStyleDetail(style, contextSlot) {
       btn.addEventListener("click", () => { setSlotStyle(type, style.id); closeModal(); switchTab("planner"); });
       actions.appendChild(btn);
     });
-    const tryAi = el("button", "btn btn-primary btn-small", "Try with AI");
-    tryAi.type = "button";
-    tryAi.addEventListener("click", () => { ensureTryOnState().selectedStyleId = style.id; saveState(); closeModal(); switchTab("tryon"); renderTryOn(); });
-    actions.appendChild(tryAi);
     if (contextSlot) {
       const pick = el("button", "btn btn-primary btn-small", "Choose for " + SLOT_LABELS[contextSlot]);
       pick.type = "button";
@@ -697,10 +692,6 @@ function styleCard(style) {
   toNext.type = "button";
   toNext.addEventListener("click", () => { setSlotStyle("NEXT", style.id); switchTab("planner"); });
   actions.appendChild(toNext);
-  const tryAi = el("button", "link-btn", "Try with AI");
-  tryAi.type = "button";
-  tryAi.addEventListener("click", () => { ensureTryOnState().selectedStyleId = style.id; saveState(); switchTab("tryon"); renderTryOn(); });
-  actions.appendChild(tryAi);
   card.appendChild(actions);
   return card;
 }
@@ -868,166 +859,11 @@ function downloadN8nWorkflow() {
 function renderTryOn() {
   const body = $("tryon-body");
   if (!body) return;
-  const settings = ensureTryOnState();
-  const style = selectedTryOnStyle();
   body.innerHTML = "";
-
-  const layout = el("div", "tryon-layout");
-  const formCard = el("div", "account-card tryon-card");
-  formCard.appendChild(el("h3", null, "Create your preview"));
-
-  if (!(state.account && state.session)) {
-    formCard.appendChild(el("p", null, "AI Try-On is for signed-in Crowna users. Create your free account first, then come back here to upload your photo."));
-    const signup = el("button", "btn btn-primary btn-small", "Create account");
-    signup.type = "button";
-    signup.addEventListener("click", () => { onboardingStep = QUESTIONS.length; renderOnboarding(); });
-    formCard.appendChild(signup);
-    layout.appendChild(formCard);
-    body.appendChild(layout);
-    return;
-  }
-
-  const form = el("div", "form-grid tryon-form");
-  const photoLabel = el("label", null, "Your photo");
-  const photoInput = document.createElement("input");
-  photoInput.type = "file";
-  photoInput.accept = "image/*";
-  photoInput.id = "tryon-photo";
-  photoLabel.appendChild(photoInput);
-  form.appendChild(photoLabel);
-
-  const photoPreview = document.createElement("img");
-  photoPreview.className = "tryon-preview";
-  photoPreview.alt = "Your uploaded photo preview";
-  if (tryOnPhotoUrl) photoPreview.src = tryOnPhotoUrl; else photoPreview.hidden = true;
-  form.appendChild(photoPreview);
-
-  const styleLabel = el("label", null, "Hairstyle");
-  const styleSelect = document.createElement("select");
-  styleSelect.id = "tryon-style";
-  rankedStyles().forEach(({ style: optionStyle, score }) => {
-    const option = document.createElement("option");
-    option.value = optionStyle.id;
-    option.textContent = optionStyle.name + " · " + score + "% match";
-    option.selected = optionStyle.id === style.id;
-    styleSelect.appendChild(option);
-  });
-  styleLabel.appendChild(styleSelect);
-  form.appendChild(styleLabel);
-
-  const refPreview = document.createElement("img");
-  refPreview.className = "tryon-preview";
-  refPreview.src = styleImage(style);
-  refPreview.alt = style.name + " reference hairstyle";
-  refPreview.addEventListener("error", () => { refPreview.hidden = true; });
-  form.appendChild(refPreview);
-
-  const colorLabel = el("label", null, "Hair color");
-  const colorSelect = document.createElement("select");
-  colorSelect.id = "tryon-color";
-  [["", "Keep natural / reference color"], ["Natural black", "Natural black"], ["Dark brown", "Dark brown"], ["Brown", "Brown"], ["Honey blonde", "Honey blonde"], ["Burgundy", "Burgundy"], ["Copper", "Copper"]].forEach(([value, label]) => {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = label;
-    option.selected = value === settings.color;
-    colorSelect.appendChild(option);
-  });
-  colorLabel.appendChild(colorSelect);
-  form.appendChild(colorLabel);
-
-  const webhookLabel = el("label", null, "n8n webhook URL");
-  const webhookInput = document.createElement("input");
-  webhookInput.type = "url";
-  webhookInput.id = "tryon-webhook";
-  webhookInput.placeholder = DEFAULT_TRYON_WEBHOOK;
-  webhookInput.value = settings.webhookUrl || DEFAULT_TRYON_WEBHOOK;
-  webhookLabel.appendChild(webhookInput);
-  form.appendChild(webhookLabel);
-  form.appendChild(el("p", "form-note", "Your photo is sent only when you tap Generate. Use your own photo, front-facing, with good light and your hair visible."));
-
-  const consentLabel = el("label", "tryon-consent");
-  const consent = document.createElement("input");
-  consent.type = "checkbox";
-  consent.id = "tryon-consent";
-  consentLabel.appendChild(consent);
-  consentLabel.appendChild(document.createTextNode(" This is my photo and I agree to send it to Crowna’s AI workflow for a hairstyle preview."));
-  form.appendChild(consentLabel);
-
-  const generate = el("button", "btn btn-primary btn-block", tryOnBusy ? "Creating preview…" : "Generate AI preview");
-  generate.type = "button";
-  generate.id = "tryon-generate";
-  form.appendChild(generate);
-  const status = el("p", "tryon-status");
-  status.id = "tryon-status";
-  form.appendChild(status);
-  formCard.appendChild(form);
-  layout.appendChild(formCard);
-
-  const side = el("div", "tryon-side");
-  const resultCard = el("div", "account-card tryon-card");
-  resultCard.appendChild(el("h3", null, "Result"));
-  if (tryOnResultUrl) {
-    const resultImg = document.createElement("img");
-    resultImg.className = "tryon-result";
-    resultImg.src = tryOnResultUrl;
-    resultImg.alt = "AI hairstyle try-on result";
-    resultCard.appendChild(resultImg);
-    const download = el("a", "btn btn-ghost btn-small", "Download preview");
-    download.href = tryOnResultUrl;
-    download.download = "crowna-ai-tryon.png";
-    download.target = "_blank";
-    download.rel = "noopener";
-    resultCard.appendChild(download);
-  } else {
-    resultCard.appendChild(el("p", null, "Your AI preview will appear here after n8n returns the generated image."));
-  }
-  side.appendChild(resultCard);
-
-  const setupCard = el("div", "account-card tryon-card");
-  setupCard.appendChild(el("h3", null, "AI beta"));
-  const steps = el("ol", "tutorial-steps");
-  [
-    "Crowna’s beta AI workflow is connected for signed-in users.",
-    "Use a clear front-facing photo with good light and your hair visible.",
-    "The free model may queue or fail when busy; if that happens, try again later.",
-    "Your photo is sent only when you tap Generate AI preview."
-  ].forEach((step) => steps.appendChild(el("li", null, step)));
-  setupCard.appendChild(steps);
-  const workflowBtn = el("button", "btn btn-ghost btn-small", "Download n8n workflow");
-  workflowBtn.type = "button";
-  workflowBtn.addEventListener("click", downloadN8nWorkflow);
-  setupCard.appendChild(workflowBtn);
-  setupCard.appendChild(el("p", "form-note", "This web build’s signup is local to the browser. For public multi-user accounts and photo storage, connect Supabase free Auth/Storage later; n8n only runs the AI workflow."));
-  side.appendChild(setupCard);
-  layout.appendChild(side);
-  body.appendChild(layout);
-
-  const updateGenerate = () => {
-    generate.disabled = tryOnBusy || !tryOnPhotoFile || !consent.checked || !webhookInput.value.trim();
-  };
-  photoInput.addEventListener("change", () => {
-    const file = photoInput.files && photoInput.files[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) { setTryOnStatus("Please choose an image file.", true); return; }
-    if (file.size > 10 * 1024 * 1024) { setTryOnStatus("Please choose a photo under 10 MB.", true); return; }
-    if (tryOnPhotoUrl) URL.revokeObjectURL(tryOnPhotoUrl);
-    tryOnPhotoFile = file;
-    tryOnPhotoUrl = URL.createObjectURL(file);
-    photoPreview.src = tryOnPhotoUrl;
-    photoPreview.hidden = false;
-    setTryOnStatus("Photo ready. Pick a hairstyle and tap Generate.");
-    updateGenerate();
-  });
-  styleSelect.addEventListener("change", () => {
-    settings.selectedStyleId = styleSelect.value;
-    saveState();
-    renderTryOn();
-  });
-  colorSelect.addEventListener("change", () => { settings.color = colorSelect.value; saveState(); });
-  webhookInput.addEventListener("input", () => { settings.webhookUrl = webhookInput.value.trim(); saveState(); updateGenerate(); });
-  consent.addEventListener("change", updateGenerate);
-  generate.addEventListener("click", generateTryOn);
-  updateGenerate();
+  const card = el("div", "account-card tryon-card");
+  card.appendChild(el("h3", null, "Under construction"));
+  card.appendChild(el("p", null, "AI Try-On is paused for now. We will make it available after it is ready."));
+  body.appendChild(card);
 }
 
 function renderTutorials() {
