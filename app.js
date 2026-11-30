@@ -150,7 +150,7 @@ let tryOnPhotoFile = null;
 let tryOnPhotoUrl = "";
 let tryOnResultUrl = "";
 let tryOnBusy = false;
-const DEFAULT_TRYON_WEBHOOK = "https://fedora.tail18833bd.ts.net/webhook/crowna-ai-tryon";
+const DEFAULT_TRYON_WEBHOOK = "https://fedora.tail8833bd.ts.net/webhook/crowna-ai-tryon";
 
 function loadState() {
   try {
@@ -171,6 +171,7 @@ function styleById(id) {
 function ensureTryOnState() {
   if (!state.aiTryOn) state.aiTryOn = { webhookUrl: DEFAULT_TRYON_WEBHOOK, selectedStyleId: "knotless-braids", color: "" };
   if (!state.aiTryOn.webhookUrl) state.aiTryOn.webhookUrl = DEFAULT_TRYON_WEBHOOK;
+  if (state.aiTryOn.webhookUrl.includes("fedora.tail18833bd.ts.net")) state.aiTryOn.webhookUrl = DEFAULT_TRYON_WEBHOOK;
   if (!styleById(state.aiTryOn.selectedStyleId)) state.aiTryOn.selectedStyleId = "knotless-braids";
   return state.aiTryOn;
 }
