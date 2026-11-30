@@ -150,6 +150,7 @@ let tryOnPhotoFile = null;
 let tryOnPhotoUrl = "";
 let tryOnResultUrl = "";
 let tryOnBusy = false;
+const DEFAULT_TRYON_WEBHOOK = "https://fedora.tail18833bd.ts.net/webhook/crowna-ai-tryon";
 
 function loadState() {
   try {
@@ -168,7 +169,8 @@ function styleById(id) {
 }
 
 function ensureTryOnState() {
-  if (!state.aiTryOn) state.aiTryOn = { webhookUrl: "", selectedStyleId: "knotless-braids", color: "" };
+  if (!state.aiTryOn) state.aiTryOn = { webhookUrl: DEFAULT_TRYON_WEBHOOK, selectedStyleId: "knotless-braids", color: "" };
+  if (!state.aiTryOn.webhookUrl) state.aiTryOn.webhookUrl = DEFAULT_TRYON_WEBHOOK;
   if (!styleById(state.aiTryOn.selectedStyleId)) state.aiTryOn.selectedStyleId = "knotless-braids";
   return state.aiTryOn;
 }
@@ -759,7 +761,7 @@ async function generateTryOn() {
   if (!tryOnPhotoFile) { setTryOnStatus("Upload a clear photo of your face first.", true); return; }
   if (!consent || !consent.checked) { setTryOnStatus("Please confirm this is your photo and you agree to send it to your n8n workflow.", true); return; }
   let webhook;
-  try { webhook = new URL(settings.webhookUrl.trim()); } catch (e) { setTryOnStatus("Paste your n8n production webhook URL first.", true); return; }
+  try { webhook = new URL((settings.webhookUrl || DEFAULT_TRYON_WEBHOOK).trim()); } catch (e) { setTryOnStatus("AI Try-On is not connected yet. Please try again later.", true); return; }
   if (webhook.protocol !== "https:") { setTryOnStatus("Use an HTTPS n8n webhook URL so the browser can send the photo safely.", true); return; }
 
   tryOnBusy = true;
@@ -936,8 +938,8 @@ function renderTryOn() {
   const webhookInput = document.createElement("input");
   webhookInput.type = "url";
   webhookInput.id = "tryon-webhook";
-  webhookInput.placeholder = "https://your-n8n.example/webhook/crowna-ai-tryon";
-  webhookInput.value = settings.webhookUrl || "";
+  webhookInput.placeholder = DEFAULT_TRYON_WEBHOOK;
+  webhookInput.value = settings.webhookUrl || DEFAULT_TRYON_WEBHOOK;
   webhookLabel.appendChild(webhookInput);
   form.appendChild(webhookLabel);
   form.appendChild(el("p", "form-note", "Your photo is sent only when you tap Generate. Use your own photo, front-facing, with good light and your hair visible."));
@@ -947,7 +949,7 @@ function renderTryOn() {
   consent.type = "checkbox";
   consent.id = "tryon-consent";
   consentLabel.appendChild(consent);
-  consentLabel.appendChild(document.createTextNode(" This is my photo and I agree to send it to my n8n workflow for a hairstyle preview."));
+  consentLabel.appendChild(document.createTextNode(" This is my photo and I agree to send it to Crowna’s AI workflow for a hairstyle preview."));
   form.appendChild(consentLabel);
 
   const generate = el("button", "btn btn-primary btn-block", tryOnBusy ? "Creating preview…" : "Generate AI preview");
@@ -981,13 +983,13 @@ function renderTryOn() {
   side.appendChild(resultCard);
 
   const setupCard = el("div", "account-card tryon-card");
-  setupCard.appendChild(el("h3", null, "Free n8n setup"));
+  setupCard.appendChild(el("h3", null, "AI beta"));
   const steps = el("ol", "tutorial-steps");
   [
-    "Self-host n8n Community on a free/always-on host you control, with HTTPS.",
-    "Import the workflow below, then point the HTTP Request node to a free hair model route such as a HairFastGAN Hugging Face Space or your own GPU service.",
-    "Keep any Hugging Face token inside n8n credentials. Do not paste tokens into Crowna.",
-    "Activate the workflow, copy the production webhook URL, and paste it here."
+    "Crowna’s beta AI workflow is connected for signed-in users.",
+    "Use a clear front-facing photo with good light and your hair visible.",
+    "The free model may queue or fail when busy; if that happens, try again later.",
+    "Your photo is sent only when you tap Generate AI preview."
   ].forEach((step) => steps.appendChild(el("li", null, step)));
   setupCard.appendChild(steps);
   const workflowBtn = el("button", "btn btn-ghost btn-small", "Download n8n workflow");
