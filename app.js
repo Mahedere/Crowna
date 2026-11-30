@@ -720,10 +720,38 @@ function selectedTryOnStyle() {
   return styleById(ensureTryOnState().selectedStyleId) || STYLES[0];
 }
 
+const STYLE_PROMPTS = {
+  "knotless-braids": "long knotless box braids with clean square parts and a natural hairline",
+  "fulani-braids": "Fulani braids with cornrows at the front, long braids at the back, and small beads",
+  "classic-box-braids": "long classic box braids with neat square parts",
+  "cornrows": "sleek feed-in cornrows braided straight back with a natural hairline",
+  "boho-braids": "long boho knotless braids with loose curly strands throughout",
+  "stitch-braids": "stitch cornrows with crisp horizontal lines braided straight back",
+  "mini-braids": "small mini braids made with natural hair, soft and lightweight",
+  "goddess-braids": "thick goddess cornrows framing the face like a crown",
+  "twist-out": "defined twist-out curls with soft volume and separated curl clumps",
+  "wash-and-go": "a wash-and-go with defined natural curls, volume, and bounce",
+  "silk-press": "a sleek silk press with straight, shiny, bouncy hair",
+  "bantu-knots": "neat Bantu knots coiled across the head",
+  "afro-puff": "a high afro puff with natural curly volume at the crown",
+  "flat-twist-out": "a flat twist-out with defined waves and stretched roots",
+  "rod-set": "a flexi rod set with bouncy uniform curls and a salon finish",
+  "tapered-cut": "a tapered natural cut with shorter sides and curly length on top",
+  "styled-loc-bun": "locs gathered into a neat elegant bun",
+  "starter-locs": "short starter locs with visible coils and twists",
+  "faux-locs": "long faux locs with a soft textured loc look",
+  "loc-petal-bun": "locs looped into a soft petal bun updo",
+  "passion-twists": "long passion twists with wavy curly texture",
+  "crochet-braids": "full crochet braids with soft volume and natural movement",
+  "senegalese-twists": "long Senegalese twists with smooth rope-like strands",
+  "wig-install": "a natural glueless wig install with a realistic hairline and soft waves"
+};
+
 function tryOnPrompt(style) {
   const settings = ensureTryOnState();
-  const color = settings.color ? " Hair color: " + settings.color + "." : " Keep the person's natural hair color unless the reference clearly shows another color.";
-  return "Create a realistic hairstyle try-on preview. Keep the same person, face, skin tone, expression, pose, clothing, and background. Change only the hair to: " + style.name + " (" + style.category + "). " + style.description + color + " Make the hairline, edges, volume, and lighting look natural.";
+  const visual = STYLE_PROMPTS[style.id] || style.name.toLowerCase();
+  const color = settings.color ? " Make the hair " + settings.color.toLowerCase() + "." : " Keep the original hair color.";
+  return "Change only the hairstyle in this photo to " + visual + "." + color + " Keep the same person, face, skin tone, facial features, expression, pose, clothes, background, and lighting. Do not change anything else. Photorealistic, with a natural hairline and edges.";
 }
 
 function setTryOnStatus(message, isError) {
