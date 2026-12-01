@@ -255,11 +255,28 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch (e) { /* fall through */ }
-  return { account: null, session: false, profile: {}, schedule: [], history: [] };
+  return { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false } };
 }
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+const STYLE_CATEGORIES = ["Braids", "Natural", "Locs", "Protective"];
+
+function ensurePreferences() {
+  if (!state.preferences || typeof state.preferences !== "object") {
+    state.preferences = { moreCategories: [], lessCategories: [], hideNotAgain: false };
+  }
+  const prefs = state.preferences;
+  prefs.moreCategories = Array.isArray(prefs.moreCategories)
+    ? prefs.moreCategories.filter((c) => STYLE_CATEGORIES.includes(c))
+    : [];
+  prefs.lessCategories = Array.isArray(prefs.lessCategories)
+    ? prefs.lessCategories.filter((c) => STYLE_CATEGORIES.includes(c) && !prefs.moreCategories.includes(c))
+    : [];
+  prefs.hideNotAgain = !!prefs.hideNotAgain;
+  return prefs;
 }
 
 function styleById(id) {
@@ -299,6 +316,9 @@ function matchFor(style) {
   const passedSimilar = categoryHistory.filter((h) => h.rating === "not-again").length;
   if (lovedSimilar) { score += Math.min(6, lovedSimilar * 3); reasons.unshift("similar to " + style.category.toLowerCase() + " styles you loved"); }
   if (passedSimilar > lovedSimilar) { score -= Math.min(6, passedSimilar * 3); if (!caution) caution = " You passed on similar styles before, so it ranks a little lower."; }
+  const prefs = ensurePreferences();
+  if (prefs.moreCategories.includes(style.category)) { score += 6; reasons.unshift("you asked for more " + style.category.toLowerCase() + " styles"); }
+  if (prefs.lessCategories.includes(style.category)) { score -= 10; caution += " You asked to see fewer " + style.category.toLowerCase() + " styles, so it ranks lower."; }
   score = Math.max(35, Math.min(99, score));
   const why = (reasons.length
     ? "Why it matches: " + reasons.slice(0, 3).join(", ") + "."
@@ -314,7 +334,12 @@ function rankedStyles() {
 
 function topOptions(count) {
   const limit = count || 10;
-  const ranked = rankedStyles();
+  let ranked = rankedStyles();
+  if (ensurePreferences().hideNotAgain) {
+    const hiddenIds = new Set(state.history.filter((h) => h.rating === "not-again").map((h) => h.styleId));
+    const filtered = ranked.filter((entry) => !hiddenIds.has(entry.style.id));
+    if (filtered.length) ranked = filtered;
+  }
   // Keep alternatives genuinely varied: cap how many slots one category can
   // take in the first pass, then fill any gaps by score.
   const perCategoryCap = Math.max(2, Math.ceil(limit / 4));
@@ -529,7 +554,11 @@ function openSlotOptions(slotType) {
     const title = el("h2", null, "10 options for " + SLOT_LABELS[slotType]);
     title.id = "modal-title";
     body.appendChild(title);
-    body.appendChild(el("p", "section-sub", "Ranked by match score for your profile and balanced across categories, so you see real alternatives. Pick one to update this slot."));
+    const prefs = ensurePreferences();
+    const prefNote = prefs.moreCategories.length || prefs.lessCategories.length || prefs.hideNotAgain
+      ? " Your match preferences from Account are applied here too."
+      : "";
+    body.appendChild(el("p", "section-sub", "Ranked by match score for your profile and balanced across categories, so you see real alternatives." + prefNote + " Pick one to update this slot."));
     const list = el("div", "option-list");
     options.forEach(({ style, score, why }) => {
       const item = el("div", "option-item");
@@ -1181,13 +1210,73 @@ function renderAccount() {
   profileCard.appendChild(retake);
   body.appendChild(profileCard);
 
+  const prefs = ensurePreferences();
+  const prefCard = el("div", "account-card");
+  prefCard.appendChild(el("h3", null, "Match preferences"));
+  prefCard.appendChild(el("p", null, "Tell Crowna what to show more or less of. Scores update right away; your current picks stay until you swap them."));
+  const addPrefGroup = (title, key, otherKey) => {
+    prefCard.appendChild(el("h4", "pref-title", title));
+    const row = el("div", "pref-row");
+    STYLE_CATEGORIES.forEach((category) => {
+      const active = prefs[key].includes(category);
+      const btn = el("button", "chip" + (active ? " is-active" : ""), (active ? "✓ " : "") + category);
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.addEventListener("click", () => {
+        const current = ensurePreferences();
+        if (current[key].includes(category)) {
+          current[key] = current[key].filter((c) => c !== category);
+        } else {
+          current[key].push(category);
+          current[otherKey] = current[otherKey].filter((c) => c !== category);
+        }
+        saveState();
+        renderAccount();
+        renderPlanner();
+        renderLibrary();
+      });
+      row.appendChild(btn);
+    });
+    prefCard.appendChild(row);
+  };
+  addPrefGroup("Show me more", "moreCategories", "lessCategories");
+  addPrefGroup("Show me less", "lessCategories", "moreCategories");
+  const hideBtn = el("button", "btn btn-ghost btn-small", (prefs.hideNotAgain ? "✓ " : "") + "Hide “not again” styles from my 10 options");
+  hideBtn.type = "button";
+  hideBtn.setAttribute("aria-pressed", prefs.hideNotAgain ? "true" : "false");
+  hideBtn.addEventListener("click", () => {
+    const current = ensurePreferences();
+    current.hideNotAgain = !current.hideNotAgain;
+    saveState();
+    renderAccount();
+    renderPlanner();
+    renderLibrary();
+  });
+  prefCard.appendChild(hideBtn);
+  prefCard.appendChild(el("p", "pref-note", "Hidden styles still appear in the Library, so you can change their rating in History if you change your mind."));
+  if (prefs.moreCategories.length || prefs.lessCategories.length || prefs.hideNotAgain) {
+    const clear = el("button", "link-btn", "Clear preferences");
+    clear.type = "button";
+    clear.addEventListener("click", () => {
+      state.preferences = { moreCategories: [], lessCategories: [], hideNotAgain: false };
+      saveState();
+      renderAccount();
+      renderPlanner();
+      renderLibrary();
+    });
+    const clearRow = el("div", "pref-row");
+    clearRow.appendChild(clear);
+    prefCard.appendChild(clearRow);
+  }
+  body.appendChild(prefCard);
+
   const danger = el("div", "account-card");
   danger.appendChild(el("h3", null, "Reset Crowna"));
   danger.appendChild(el("p", null, "Clear your account, profile, plan, and history from this browser and start over."));
   const reset = el("button", "btn btn-ghost btn-small", "Clear all local data");
   reset.type = "button";
   reset.addEventListener("click", () => {
-    state = { account: null, session: false, profile: {}, schedule: [], history: [] };
+    state = { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false } };
     saveState();
     onboardingStep = -1;
     renderOnboarding();

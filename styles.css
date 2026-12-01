@@ -176,6 +176,10 @@ h3 { color: var(--plum); }
 .account-card dl { display: grid; grid-template-columns: 150px 1fr; gap: 8px 16px; margin: 0; }
 .account-card dt { font-weight: 800; color: var(--plum); }
 .account-card dd { margin: 0; color: var(--muted); }
+.account-card p { color: var(--muted); }
+.pref-title { margin: 18px 0 8px; font-size: 1rem; }
+.pref-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 6px; }
+.pref-note { font-size: 0.9rem; margin: 12px 0 0; }
 
 /* Photos */
 .slot-card { --card-pad: 22px; overflow: hidden; }
