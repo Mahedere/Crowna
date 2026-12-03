@@ -256,7 +256,7 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch (e) { /* fall through */ }
-  return { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false } };
+  return { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false }, care: { logs: [], checks: {} } };
 }
 
 function saveState() {
@@ -278,6 +278,13 @@ function ensurePreferences() {
     : [];
   prefs.hideNotAgain = !!prefs.hideNotAgain;
   return prefs;
+}
+
+function ensureCare() {
+  if (!state.care || typeof state.care !== "object") state.care = { logs: [], checks: {} };
+  if (!Array.isArray(state.care.logs)) state.care.logs = [];
+  if (!state.care.checks || typeof state.care.checks !== "object") state.care.checks = {};
+  return state.care;
 }
 
 function styleById(id) {
@@ -818,6 +825,139 @@ function renderPlanner() {
     card.appendChild(actions);
     grid.appendChild(card);
   });
+  renderCare();
+}
+
+/* ---------- Hair care tracking (V3) ---------- */
+
+const CARE_CHECKLISTS = {
+  Braids: [
+    { id: "scalp", label: "Moisturise scalp and braids lightly" },
+    { id: "edges", label: "Check edges and hairline for tension" },
+    { id: "wrap", label: "Wrap with a satin scarf or bonnet tonight" }
+  ],
+  Natural: [
+    { id: "refresh", label: "Refresh curls with water and leave-in" },
+    { id: "night", label: "Protect hair tonight (pineapple, bonnet, or scarf)" },
+    { id: "ends", label: "Check ends and seal if they feel dry" }
+  ],
+  Locs: [
+    { id: "roots", label: "Separate roots gently so locs do not join" },
+    { id: "moisture", label: "Mist locs lightly and oil scalp if dry" },
+    { id: "cover", label: "Cover locs tonight to reduce lint and friction" }
+  ],
+  Protective: [
+    { id: "scalp", label: "Moisturise scalp and the hair underneath" },
+    { id: "edges", label: "Check edges and hairline for tension" },
+    { id: "wrap", label: "Wrap with a satin scarf or bonnet tonight" }
+  ]
+};
+
+function careChecklistFor(style) {
+  return CARE_CHECKLISTS[style.category] || CARE_CHECKLISTS.Natural;
+}
+
+function currentSlot() {
+  return state.schedule.find((s) => s.type === "CURRENT") || state.schedule[0] || null;
+}
+
+function sameDay(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function lastCareLog(type) {
+  return ensureCare().logs.find((log) => log.type === type) || null;
+}
+
+function careLogLabel(type) {
+  return type === "wash" ? "Wash day" : "Deep condition";
+}
+
+function renderCare() {
+  const body = $("care-body");
+  if (!body) return;
+  body.innerHTML = "";
+  const slot = currentSlot();
+  if (!slot) return;
+  const style = styleById(slot.styleId);
+  if (!style) return;
+  const care = ensureCare();
+  const card = el("div", "care-card");
+  card.appendChild(el("p", "slot-type", "Hair care"));
+  card.appendChild(el("h3", null, "Care for your " + style.name));
+  card.appendChild(el("p", "care-sub", "Tick off care for this style and log wash days. Saved in this browser."));
+  const lastWash = lastCareLog("wash");
+  const lastDeep = lastCareLog("deep");
+  const summary = el("div", "care-summary");
+  summary.appendChild(el("p", null, "Last wash: " + (lastWash ? fmtDate(new Date(lastWash.date)) : "Not logged yet")));
+  summary.appendChild(el("p", null, "Last deep condition: " + (lastDeep ? fmtDate(new Date(lastDeep.date)) : "Not logged yet")));
+  card.appendChild(summary);
+
+  const checked = Array.isArray(care.checks[style.id]) ? care.checks[style.id] : [];
+  const list = el("div", "care-checklist");
+  careChecklistFor(style).forEach((item) => {
+    const label = el("label", "care-check");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = checked.includes(item.id);
+    box.addEventListener("change", () => {
+      const current = ensureCare();
+      const set = new Set(Array.isArray(current.checks[style.id]) ? current.checks[style.id] : []);
+      if (box.checked) set.add(item.id); else set.delete(item.id);
+      current.checks[style.id] = Array.from(set);
+      saveState();
+      renderCare();
+    });
+    label.appendChild(box);
+    label.appendChild(el("span", null, item.label));
+    list.appendChild(label);
+  });
+  card.appendChild(list);
+
+  const today = new Date();
+  const actions = el("div", "care-actions");
+  [["wash", "Log wash day"], ["deep", "Log deep condition"]].forEach(([type, label]) => {
+    const doneToday = care.logs.some((log) => log.type === type && sameDay(new Date(log.date), today));
+    const btn = el("button", "btn btn-primary btn-small", doneToday ? "✓ " + label.replace("Log ", "") + " logged today" : label);
+    btn.type = "button";
+    btn.disabled = doneToday;
+    btn.addEventListener("click", () => {
+      ensureCare().logs.unshift({
+        id: "c" + Date.now() + Math.random().toString(36).slice(2, 7),
+        type,
+        date: new Date().toISOString(),
+        styleId: style.id,
+        styleName: style.name
+      });
+      saveState();
+      renderCare();
+    });
+    actions.appendChild(btn);
+  });
+  card.appendChild(actions);
+
+  if (care.logs.length) {
+    card.appendChild(el("h4", "care-log-title", "Recent care"));
+    const logs = el("div", "care-logs");
+    care.logs.slice(0, 5).forEach((log) => {
+      const row = el("div", "care-log-row");
+      row.appendChild(el("span", null, careLogLabel(log.type) + " · " + fmtDate(new Date(log.date)) + " · " + log.styleName));
+      const del = el("button", "link-btn", "Delete");
+      del.type = "button";
+      del.addEventListener("click", () => {
+        const current = ensureCare();
+        current.logs = current.logs.filter((entry) => entry.id !== log.id);
+        saveState();
+        renderCare();
+      });
+      row.appendChild(del);
+      logs.appendChild(row);
+    });
+    card.appendChild(logs);
+  } else {
+    card.appendChild(el("p", "empty-note", "No care logged yet. Log your next wash day to start your care history."));
+  }
+  body.appendChild(card);
 }
 
 function dateOnly(date) {
@@ -1273,11 +1413,11 @@ function renderAccount() {
 
   const danger = el("div", "account-card");
   danger.appendChild(el("h3", null, "Reset Crowna"));
-  danger.appendChild(el("p", null, "Clear your account, profile, plan, and history from this browser and start over."));
+  danger.appendChild(el("p", null, "Clear your account, profile, plan, history, and care logs from this browser and start over."));
   const reset = el("button", "btn btn-ghost btn-small", "Clear all local data");
   reset.type = "button";
   reset.addEventListener("click", () => {
-    state = { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false } };
+    state = { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false }, care: { logs: [], checks: {} } };
     saveState();
     onboardingStep = -1;
     renderOnboarding();

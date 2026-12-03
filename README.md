@@ -12,6 +12,7 @@ Crowna is a personalized hairstyle planning application that helps women decide 
 - **Hairstyle Library**: Browse curated styles with categories like Braids, Natural, Locs, and Protective.
 - **At-Home Tutorials**: Step-by-step tutorials with tools, time, and difficulty for styles you prefer to do yourself.
 - **Style History**: Automatically tracks your past hairstyles so you know what worked. Rate styles to sharpen future matches.
+- **Hair Care Tracking**: A care checklist for your current style, plus one-tap wash-day and deep-conditioning logs saved in this browser.
 - **Account**: Sign up after the quiz to save your profile and plan. Accounts and data are stored in the browser in this web build.
 - **AI Hairstyle Try-On (n8n-ready)**: Signed-in users can upload a photo, choose a hairstyle, and send it to a free self-hosted n8n webhook workflow for an AI preview. The workflow can call a free hair-transfer route such as a HairFastGAN Hugging Face Space or a self-hosted GPU service; API tokens stay in n8n, not in Crowna.
 
