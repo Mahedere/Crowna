@@ -873,6 +873,32 @@ function careLogLabel(type) {
   return type === "wash" ? "Wash day" : "Deep condition";
 }
 
+/* Suggested days between care sessions, by style category. */
+const CARE_INTERVALS = {
+  Braids: { wash: 14, deep: 28 },
+  Natural: { wash: 7, deep: 14 },
+  Locs: { wash: 14, deep: 28 },
+  Protective: { wash: 14, deep: 28 }
+};
+
+function careIntervalFor(style, type) {
+  const row = CARE_INTERVALS[style.category] || CARE_INTERVALS.Natural;
+  return row[type];
+}
+
+function careDueText(style, type, log) {
+  if (!log) return null;
+  const due = new Date(log.date);
+  due.setDate(due.getDate() + careIntervalFor(style, type));
+  const diff = Math.round((dateOnly(due) - dateOnly(new Date())) / 86400000);
+  const when = diff > 0
+    ? "in " + diff + (diff === 1 ? " day" : " days")
+    : diff === 0
+      ? "due today"
+      : Math.abs(diff) + (Math.abs(diff) === 1 ? " day" : " days") + " overdue";
+  return { text: fmtDate(due) + " (" + when + ")", urgent: diff <= 0 };
+}
+
 function renderCare() {
   const body = $("care-body");
   if (!body) return;
@@ -890,7 +916,11 @@ function renderCare() {
   const lastDeep = lastCareLog("deep");
   const summary = el("div", "care-summary");
   summary.appendChild(el("p", null, "Last wash: " + (lastWash ? fmtDate(new Date(lastWash.date)) : "Not logged yet")));
+  const washDue = careDueText(style, "wash", lastWash);
+  if (washDue) summary.appendChild(el("p", washDue.urgent ? "care-due" : null, "Next wash suggested: " + washDue.text));
   summary.appendChild(el("p", null, "Last deep condition: " + (lastDeep ? fmtDate(new Date(lastDeep.date)) : "Not logged yet")));
+  const deepDue = careDueText(style, "deep", lastDeep);
+  if (deepDue) summary.appendChild(el("p", deepDue.urgent ? "care-due" : null, "Next deep condition suggested: " + deepDue.text));
   card.appendChild(summary);
 
   const checked = Array.isArray(care.checks[style.id]) ? care.checks[style.id] : [];

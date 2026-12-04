@@ -187,6 +187,7 @@ h3 { color: var(--plum); }
 .care-sub { color: var(--muted); margin: 0; }
 .care-summary { display: grid; gap: 4px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .care-summary p { margin: 0; font-weight: 700; color: var(--plum); }
+.care-summary p.care-due { color: var(--gold-dark); }
 .care-checklist { display: grid; gap: 8px; }
 .care-check { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-weight: 600; cursor: pointer; min-height: 44px; }
 .care-check input { width: 22px; height: 22px; flex: 0 0 auto; margin-top: 1px; accent-color: var(--gold); }
