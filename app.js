@@ -280,11 +280,33 @@ function ensurePreferences() {
   return prefs;
 }
 
+function todayKey(date) {
+  const d = date || new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+
 function ensureCare() {
   if (!state.care || typeof state.care !== "object") state.care = { logs: [], checks: {} };
   if (!Array.isArray(state.care.logs)) state.care.logs = [];
   if (!state.care.checks || typeof state.care.checks !== "object") state.care.checks = {};
+  /* Checklist ticks are per day: { date, items }. Older saves stored a plain
+     array of ticked ids with no date; keep those ticks for today, then they
+     reset like any other day. */
+  Object.keys(state.care.checks).forEach((styleId) => {
+    const entry = state.care.checks[styleId];
+    if (Array.isArray(entry)) {
+      state.care.checks[styleId] = { date: todayKey(), items: entry };
+    } else if (!entry || typeof entry !== "object" || !Array.isArray(entry.items)) {
+      state.care.checks[styleId] = { date: todayKey(), items: [] };
+    }
+  });
   return state.care;
+}
+
+function careChecksToday(styleId) {
+  const entry = ensureCare().checks[styleId];
+  return entry && entry.date === todayKey() ? entry.items : [];
 }
 
 function styleById(id) {
@@ -911,7 +933,7 @@ function renderCare() {
   const card = el("div", "care-card");
   card.appendChild(el("p", "slot-type", "Hair care"));
   card.appendChild(el("h3", null, "Care for your " + style.name));
-  card.appendChild(el("p", "care-sub", "Tick off care for this style and log wash days. Saved in this browser."));
+  card.appendChild(el("p", "care-sub", "Tick off today's care for this style — the checklist resets each day. Log wash days below. Saved in this browser."));
   const lastWash = lastCareLog("wash");
   const lastDeep = lastCareLog("deep");
   const summary = el("div", "care-summary");
@@ -923,18 +945,23 @@ function renderCare() {
   if (deepDue) summary.appendChild(el("p", deepDue.urgent ? "care-due" : null, "Next deep condition suggested: " + deepDue.text));
   card.appendChild(summary);
 
-  const checked = Array.isArray(care.checks[style.id]) ? care.checks[style.id] : [];
+  const checklist = careChecklistFor(style);
+  const checked = careChecksToday(style.id);
+  const doneCount = checklist.filter((item) => checked.includes(item.id)).length;
+  card.appendChild(el("p", "care-progress", doneCount === checklist.length
+    ? "All of today's care is done ✓"
+    : "Today's care: " + doneCount + " of " + checklist.length + " done"));
   const list = el("div", "care-checklist");
-  careChecklistFor(style).forEach((item) => {
-    const label = el("label", "care-check");
+  checklist.forEach((item) => {
+    const label = el("label", checked.includes(item.id) ? "care-check is-done" : "care-check");
     const box = document.createElement("input");
     box.type = "checkbox";
     box.checked = checked.includes(item.id);
     box.addEventListener("change", () => {
       const current = ensureCare();
-      const set = new Set(Array.isArray(current.checks[style.id]) ? current.checks[style.id] : []);
+      const set = new Set(careChecksToday(style.id));
       if (box.checked) set.add(item.id); else set.delete(item.id);
-      current.checks[style.id] = Array.from(set);
+      current.checks[style.id] = { date: todayKey(), items: Array.from(set) };
       saveState();
       renderCare();
     });
