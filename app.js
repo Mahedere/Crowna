@@ -256,7 +256,7 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch (e) { /* fall through */ }
-  return { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false }, care: { logs: [], checks: {} } };
+  return { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false }, care: { logs: [], checks: {} }, products: [] };
 }
 
 function saveState() {
@@ -848,6 +848,7 @@ function renderPlanner() {
     grid.appendChild(card);
   });
   renderCare();
+  renderProducts();
 }
 
 /* ---------- Hair care tracking (V3) ---------- */
@@ -1013,6 +1014,134 @@ function renderCare() {
     card.appendChild(logs);
   } else {
     card.appendChild(el("p", "empty-note", "No care logged yet. Log your next wash day to start your care history."));
+  }
+  body.appendChild(card);
+}
+
+/* ---------- Hair product tracking (V4) ---------- */
+
+const PRODUCT_TYPES = ["Shampoo", "Conditioner", "Deep conditioner", "Leave-in", "Oil", "Styler", "Other"];
+
+function ensureProducts() {
+  if (!Array.isArray(state.products)) state.products = [];
+  state.products = state.products.filter((p) => p && typeof p.name === "string" && p.name.trim());
+  state.products.forEach((p) => {
+    if (!PRODUCT_TYPES.includes(p.type)) p.type = "Other";
+    if (p.status !== "wishlist") p.status = "shelf";
+    if (typeof p.note !== "string") p.note = "";
+    if (!p.id) p.id = "p" + Math.random().toString(36).slice(2, 9);
+  });
+  return state.products;
+}
+
+function renderProducts() {
+  const body = $("products-body");
+  if (!body) return;
+  body.innerHTML = "";
+  const products = ensureProducts();
+  const card = el("div", "products-card");
+  card.appendChild(el("p", "slot-type", "Hair products"));
+  card.appendChild(el("h3", null, "My product shelf"));
+  card.appendChild(el("p", "products-sub", "Keep track of products you own and ones you want to try. Saved in this browser."));
+
+  const form = el("form", "product-form");
+  const nameLabel = el("label", null, "Product name");
+  const nameInput = document.createElement("input");
+  nameInput.required = true;
+  nameInput.placeholder = "e.g. Shea leave-in conditioner";
+  nameInput.maxLength = 80;
+  nameLabel.appendChild(nameInput);
+  const typeLabel = el("label", null, "Type");
+  const typeSelect = document.createElement("select");
+  PRODUCT_TYPES.forEach((type) => {
+    const opt = document.createElement("option");
+    opt.value = type;
+    opt.textContent = type;
+    typeSelect.appendChild(opt);
+  });
+  typeLabel.appendChild(typeSelect);
+  const statusLabel = el("label", null, "List");
+  const statusSelect = document.createElement("select");
+  [["shelf", "On my shelf"], ["wishlist", "Wishlist"]].forEach(([value, text]) => {
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = text;
+    statusSelect.appendChild(opt);
+  });
+  statusLabel.appendChild(statusSelect);
+  const noteLabel = el("label", null, "Note (optional)");
+  const noteInput = document.createElement("input");
+  noteInput.placeholder = "e.g. Use after wash day";
+  noteInput.maxLength = 120;
+  noteLabel.appendChild(noteInput);
+  const error = el("p", "form-error");
+  const submit = el("button", "btn btn-primary btn-small", "Add product");
+  submit.type = "submit";
+  form.appendChild(nameLabel);
+  form.appendChild(typeLabel);
+  form.appendChild(statusLabel);
+  form.appendChild(noteLabel);
+  form.appendChild(error);
+  form.appendChild(submit);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = nameInput.value.trim();
+    if (!name) return;
+    const dupe = ensureProducts().some((p) => p.name.toLowerCase() === name.toLowerCase() && p.type === typeSelect.value);
+    if (dupe) { error.textContent = "That product is already on your list."; return; }
+    ensureProducts().unshift({
+      id: "p" + Date.now() + Math.random().toString(36).slice(2, 7),
+      name,
+      type: typeSelect.value,
+      status: statusSelect.value,
+      note: noteInput.value.trim(),
+      addedAt: new Date().toISOString()
+    });
+    saveState();
+    renderProducts();
+  });
+  card.appendChild(form);
+
+  if (!products.length) {
+    card.appendChild(el("p", "empty-note", "No products yet. Add the products you already use, or ones you want to try."));
+  } else {
+    [["shelf", "On my shelf"], ["wishlist", "Wishlist"]].forEach(([status, title]) => {
+      const group = products.filter((p) => p.status === status);
+      if (!group.length) return;
+      card.appendChild(el("h4", "product-group-title", title + " (" + group.length + ")"));
+      const list = el("div", "product-list");
+      group.forEach((product) => {
+        const row = el("div", "product-row");
+        const main = el("div", "product-main");
+        const nameRow = el("div", "product-name-row");
+        nameRow.appendChild(el("strong", null, product.name));
+        nameRow.appendChild(el("span", "pill", product.type));
+        main.appendChild(nameRow);
+        if (product.note) main.appendChild(el("p", "product-note", product.note));
+        row.appendChild(main);
+        const actions = el("div", "product-actions");
+        const move = el("button", "link-btn", status === "shelf" ? "Move to wishlist" : "Move to shelf");
+        move.type = "button";
+        move.addEventListener("click", () => {
+          const current = ensureProducts().find((p) => p.id === product.id);
+          if (current) current.status = status === "shelf" ? "wishlist" : "shelf";
+          saveState();
+          renderProducts();
+        });
+        const del = el("button", "link-btn", "Delete");
+        del.type = "button";
+        del.addEventListener("click", () => {
+          state.products = ensureProducts().filter((p) => p.id !== product.id);
+          saveState();
+          renderProducts();
+        });
+        actions.appendChild(move);
+        actions.appendChild(del);
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+      card.appendChild(list);
+    });
   }
   body.appendChild(card);
 }
@@ -1470,11 +1599,11 @@ function renderAccount() {
 
   const danger = el("div", "account-card");
   danger.appendChild(el("h3", null, "Reset Crowna"));
-  danger.appendChild(el("p", null, "Clear your account, profile, plan, history, and care logs from this browser and start over."));
+  danger.appendChild(el("p", null, "Clear your account, profile, plan, history, care logs, and product shelf from this browser and start over."));
   const reset = el("button", "btn btn-ghost btn-small", "Clear all local data");
   reset.type = "button";
   reset.addEventListener("click", () => {
-    state = { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false }, care: { logs: [], checks: {} } };
+    state = { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false }, care: { logs: [], checks: {} }, products: [] };
     saveState();
     onboardingStep = -1;
     renderOnboarding();
