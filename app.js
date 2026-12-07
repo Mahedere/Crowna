@@ -1029,6 +1029,7 @@ function ensureProducts() {
     if (!PRODUCT_TYPES.includes(p.type)) p.type = "Other";
     if (p.status !== "wishlist") p.status = "shelf";
     if (typeof p.note !== "string") p.note = "";
+    if (p.low !== true) p.low = false;
     if (!p.id) p.id = "p" + Math.random().toString(36).slice(2, 9);
   });
   return state.products;
@@ -1095,6 +1096,7 @@ function renderProducts() {
       type: typeSelect.value,
       status: statusSelect.value,
       note: noteInput.value.trim(),
+      low: false,
       addedAt: new Date().toISOString()
     });
     saveState();
@@ -1108,7 +1110,12 @@ function renderProducts() {
     [["shelf", "On my shelf"], ["wishlist", "Wishlist"]].forEach(([status, title]) => {
       const group = products.filter((p) => p.status === status);
       if (!group.length) return;
-      card.appendChild(el("h4", "product-group-title", title + " (" + group.length + ")"));
+      let groupTitle = title + " (" + group.length + ")";
+      if (status === "shelf") {
+        const lowCount = group.filter((p) => p.low).length;
+        if (lowCount) groupTitle += " — " + lowCount + " running low";
+      }
+      card.appendChild(el("h4", "product-group-title", groupTitle));
       const list = el("div", "product-list");
       group.forEach((product) => {
         const row = el("div", "product-row");
@@ -1116,10 +1123,22 @@ function renderProducts() {
         const nameRow = el("div", "product-name-row");
         nameRow.appendChild(el("strong", null, product.name));
         nameRow.appendChild(el("span", "pill", product.type));
+        if (product.status === "shelf" && product.low) nameRow.appendChild(el("span", "pill pill-gold", "Running low"));
         main.appendChild(nameRow);
         if (product.note) main.appendChild(el("p", "product-note", product.note));
         row.appendChild(main);
         const actions = el("div", "product-actions");
+        if (status === "shelf") {
+          const lowBtn = el("button", "link-btn", product.low ? "Not low" : "Running low");
+          lowBtn.type = "button";
+          lowBtn.addEventListener("click", () => {
+            const current = ensureProducts().find((p) => p.id === product.id);
+            if (current) current.low = !current.low;
+            saveState();
+            renderProducts();
+          });
+          actions.appendChild(lowBtn);
+        }
         const move = el("button", "link-btn", status === "shelf" ? "Move to wishlist" : "Move to shelf");
         move.type = "button";
         move.addEventListener("click", () => {
