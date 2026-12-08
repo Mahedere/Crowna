@@ -750,6 +750,7 @@ function renderSignup(card) {
     renderOnboarding();
   });
   card.appendChild(form);
+
   const skip = el("button", "btn btn-ghost btn-block", "Continue without an account");
   skip.type = "button";
   skip.style.marginTop = "12px";
@@ -1035,6 +1036,43 @@ function ensureProducts() {
   return state.products;
 }
 
+/* Product ideas to discover, by current style category (V4).
+   Generic product types only — no brands or shop listings. */
+const PRODUCT_IDEAS = {
+  Braids: [
+    { name: "Scalp oil", type: "Oil", note: "For a dry or itchy scalp between washes" },
+    { name: "Leave-in spray", type: "Leave-in", note: "Light moisture for your own hair inside the braids" },
+    { name: "Foam mousse", type: "Styler", note: "Tames frizz and refreshes braids" }
+  ],
+  Natural: [
+    { name: "Leave-in conditioner", type: "Leave-in", note: "Daily moisture before styling" },
+    { name: "Deep conditioner", type: "Deep conditioner", note: "For wash-day recovery" },
+    { name: "Curl gel or cream", type: "Styler", note: "Definition for twist-outs and wash-and-gos" }
+  ],
+  Locs: [
+    { name: "Residue-free shampoo", type: "Shampoo", note: "Cleans locs without build-up" },
+    { name: "Light scalp oil", type: "Oil", note: "A little goes a long way on locs" },
+    { name: "Rosewater spray", type: "Leave-in", note: "Light daily moisture for locs" }
+  ],
+  Protective: [
+    { name: "Leave-in spray", type: "Leave-in", note: "Moisture for the hair underneath" },
+    { name: "Scalp oil", type: "Oil", note: "For a dry or itchy scalp between washes" },
+    { name: "Edge control", type: "Styler", note: "Neat edges around the install" }
+  ]
+};
+
+function productIdeasForCurrentStyle() {
+  const slot = currentSlot();
+  const style = slot ? styleById(slot.styleId) : null;
+  if (!style) return null;
+  const ownedTypes = new Set(ensureProducts().filter((p) => p.status === "shelf").map((p) => p.type));
+  const listedNames = new Set(ensureProducts().map((p) => p.name.toLowerCase()));
+  const ideas = (PRODUCT_IDEAS[style.category] || []).filter(
+    (idea) => !ownedTypes.has(idea.type) && !listedNames.has(idea.name.toLowerCase())
+  );
+  return { style, ideas };
+}
+
 function renderProducts() {
   const body = $("products-body");
   if (!body) return;
@@ -1103,6 +1141,44 @@ function renderProducts() {
     renderProducts();
   });
   card.appendChild(form);
+
+  const discovery = productIdeasForCurrentStyle();
+  if (discovery) {
+    card.appendChild(el("h4", "product-group-title", "Suggested for your " + discovery.style.name));
+    if (!discovery.ideas.length) {
+      card.appendChild(el("p", "product-note", "Your shelf already covers the basics for this style."));
+    } else {
+      const ideaList = el("div", "product-list");
+      discovery.ideas.forEach((idea) => {
+        const row = el("div", "product-row product-idea-row");
+        const main = el("div", "product-main");
+        const nameRow = el("div", "product-name-row");
+        nameRow.appendChild(el("strong", null, idea.name));
+        nameRow.appendChild(el("span", "pill", idea.type));
+        main.appendChild(nameRow);
+        main.appendChild(el("p", "product-note", idea.note));
+        row.appendChild(main);
+        const add = el("button", "link-btn", "Add to wishlist");
+        add.type = "button";
+        add.addEventListener("click", () => {
+          ensureProducts().unshift({
+            id: "p" + Date.now() + Math.random().toString(36).slice(2, 7),
+            name: idea.name,
+            type: idea.type,
+            status: "wishlist",
+            note: idea.note,
+            low: false,
+            addedAt: new Date().toISOString()
+          });
+          saveState();
+          renderProducts();
+        });
+        row.appendChild(add);
+        ideaList.appendChild(row);
+      });
+      card.appendChild(ideaList);
+    }
+  }
 
   if (!products.length) {
     card.appendChild(el("p", "empty-note", "No products yet. Add the products you already use, or ones you want to try."));
