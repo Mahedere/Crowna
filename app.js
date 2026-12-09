@@ -256,7 +256,7 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch (e) { /* fall through */ }
-  return { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false }, care: { logs: [], checks: {} }, products: [] };
+  return { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false }, care: { logs: [], checks: {} }, products: [], salons: [] };
 }
 
 function saveState() {
@@ -850,6 +850,7 @@ function renderPlanner() {
   });
   renderCare();
   renderProducts();
+  renderSalons();
 }
 
 /* ---------- Hair care tracking (V3) ---------- */
@@ -1237,6 +1238,132 @@ function renderProducts() {
       });
       card.appendChild(list);
     });
+  }
+  body.appendChild(card);
+}
+
+/* ---------- Saved salons & stylists (V5) ---------- */
+/* Only places the user adds themselves — Crowna does not invent listings. */
+
+const SALON_SPECIALTIES = ["All styles", "Braids", "Natural", "Locs", "Protective"];
+
+function ensureSalons() {
+  if (!Array.isArray(state.salons)) state.salons = [];
+  state.salons = state.salons.filter((s) => s && typeof s.name === "string" && s.name.trim());
+  state.salons.forEach((s) => {
+    if (!SALON_SPECIALTIES.includes(s.specialty)) s.specialty = "All styles";
+    if (typeof s.area !== "string") s.area = "";
+    if (typeof s.note !== "string") s.note = "";
+    if (s.favourite !== true) s.favourite = false;
+    if (!s.id) s.id = "s" + Math.random().toString(36).slice(2, 9);
+  });
+  return state.salons;
+}
+
+function renderSalons() {
+  const body = $("salons-body");
+  if (!body) return;
+  body.innerHTML = "";
+  const salons = ensureSalons().slice().sort((a, b) => Number(b.favourite) - Number(a.favourite));
+  const card = el("div", "products-card");
+  card.appendChild(el("p", "slot-type", "Salons & stylists"));
+  card.appendChild(el("h3", null, "My saved salons"));
+  card.appendChild(el("p", "products-sub", "Save salons and stylists you trust, with where they are and what they do best. Saved in this browser."));
+
+  const form = el("form", "product-form");
+  const nameLabel = el("label", null, "Salon or stylist name");
+  const nameInput = document.createElement("input");
+  nameInput.required = true;
+  nameInput.placeholder = "e.g. Salon name or stylist you go to";
+  nameInput.maxLength = 80;
+  nameLabel.appendChild(nameInput);
+  const areaLabel = el("label", null, "Area (optional)");
+  const areaInput = document.createElement("input");
+  areaInput.placeholder = "e.g. Neighbourhood or street";
+  areaInput.maxLength = 80;
+  areaLabel.appendChild(areaInput);
+  const specLabel = el("label", null, "Best for");
+  const specSelect = document.createElement("select");
+  SALON_SPECIALTIES.forEach((spec) => {
+    const opt = document.createElement("option");
+    opt.value = spec;
+    opt.textContent = spec;
+    specSelect.appendChild(opt);
+  });
+  specLabel.appendChild(specSelect);
+  const noteLabel = el("label", null, "Note (optional)");
+  const noteInput = document.createElement("input");
+  noteInput.placeholder = "e.g. Book a few days ahead; gentle on edges";
+  noteInput.maxLength = 120;
+  noteLabel.appendChild(noteInput);
+  const error = el("p", "form-error");
+  const submit = el("button", "btn btn-primary btn-small", "Save salon");
+  submit.type = "submit";
+  form.appendChild(nameLabel);
+  form.appendChild(areaLabel);
+  form.appendChild(specLabel);
+  form.appendChild(noteLabel);
+  form.appendChild(error);
+  form.appendChild(submit);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = nameInput.value.trim();
+    if (!name) return;
+    const area = areaInput.value.trim();
+    const dupe = ensureSalons().some((s) => s.name.toLowerCase() === name.toLowerCase() && s.area.toLowerCase() === area.toLowerCase());
+    if (dupe) { error.textContent = "That salon is already saved."; return; }
+    ensureSalons().unshift({
+      id: "s" + Date.now() + Math.random().toString(36).slice(2, 7),
+      name,
+      area,
+      specialty: specSelect.value,
+      note: noteInput.value.trim(),
+      favourite: false,
+      addedAt: new Date().toISOString()
+    });
+    saveState();
+    renderSalons();
+  });
+  card.appendChild(form);
+
+  if (!salons.length) {
+    card.appendChild(el("p", "empty-note", "No saved salons yet. Add a salon or stylist you already trust so they are easy to find when your next style is due."));
+  } else {
+    card.appendChild(el("h4", "product-group-title", "Saved (" + salons.length + ")"));
+    const list = el("div", "product-list");
+    salons.forEach((salon) => {
+      const row = el("div", "product-row");
+      const main = el("div", "product-main");
+      const nameRow = el("div", "product-name-row");
+      nameRow.appendChild(el("strong", null, salon.name));
+      nameRow.appendChild(el("span", "pill", salon.specialty));
+      if (salon.favourite) nameRow.appendChild(el("span", "pill pill-gold", "Favourite"));
+      main.appendChild(nameRow);
+      if (salon.area) main.appendChild(el("p", "product-note", salon.area));
+      if (salon.note) main.appendChild(el("p", "product-note", salon.note));
+      row.appendChild(main);
+      const actions = el("div", "product-actions");
+      const fav = el("button", "link-btn", salon.favourite ? "Unfavourite" : "Favourite");
+      fav.type = "button";
+      fav.addEventListener("click", () => {
+        const current = ensureSalons().find((s) => s.id === salon.id);
+        if (current) current.favourite = !current.favourite;
+        saveState();
+        renderSalons();
+      });
+      const del = el("button", "link-btn", "Delete");
+      del.type = "button";
+      del.addEventListener("click", () => {
+        state.salons = ensureSalons().filter((s) => s.id !== salon.id);
+        saveState();
+        renderSalons();
+      });
+      actions.appendChild(fav);
+      actions.appendChild(del);
+      row.appendChild(actions);
+      list.appendChild(row);
+    });
+    card.appendChild(list);
   }
   body.appendChild(card);
 }
@@ -1694,11 +1821,11 @@ function renderAccount() {
 
   const danger = el("div", "account-card");
   danger.appendChild(el("h3", null, "Reset Crowna"));
-  danger.appendChild(el("p", null, "Clear your account, profile, plan, history, care logs, and product shelf from this browser and start over."));
+  danger.appendChild(el("p", null, "Clear your account, profile, plan, history, care logs, product shelf, and saved salons from this browser and start over."));
   const reset = el("button", "btn btn-ghost btn-small", "Clear all local data");
   reset.type = "button";
   reset.addEventListener("click", () => {
-    state = { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false }, care: { logs: [], checks: {} }, products: [] };
+    state = { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false }, care: { logs: [], checks: {} }, products: [], salons: [] };
     saveState();
     onboardingStep = -1;
     renderOnboarding();
