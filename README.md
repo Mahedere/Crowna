@@ -14,7 +14,7 @@ Crowna is a personalized hairstyle planning application that helps women decide 
 - **Style History**: Automatically tracks your past hairstyles so you know what worked. Rate styles to sharpen future matches.
 - **Hair Care Tracking**: A daily care checklist for your current style that resets each day and shows your progress, plus one-tap wash-day and deep-conditioning logs saved in this browser, with suggested next wash and deep-condition dates based on your style category.
 - **Product Shelf**: Keep your own list of hair products you own or want to try, with a type and a short note for each, saved in this browser. Mark shelf products as running low so you know what to buy again. Crowna also suggests product types your shelf is missing for your current style, ready to add to your wishlist in one tap.
-- **Saved Salons**: Save salons and stylists you trust with their area, what they do best, and a note; mark favourites so they stay on top. Entries are your own, saved in this browser.
+- **Saved Salons**: Save salons and stylists you trust with their area, what they do best, and a note; mark favourites so they stay on top. Add a next-appointment date and note (e.g. the style you booked) and clear it once done. Entries are your own, saved in this browser.
 - **Account**: Sign up after the quiz to save your profile and plan. Accounts and data are stored in the browser in this web build.
 - **AI Hairstyle Try-On (n8n-ready)**: Signed-in users can upload a photo, choose a hairstyle, and send it to a free self-hosted n8n webhook workflow for an AI preview. The workflow can call a free hair-transfer route such as a HairFastGAN Hugging Face Space or a self-hosted GPU service; API tokens stay in n8n, not in Crowna.
 

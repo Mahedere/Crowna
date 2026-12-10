@@ -1254,21 +1254,37 @@ function ensureSalons() {
     if (!SALON_SPECIALTIES.includes(s.specialty)) s.specialty = "All styles";
     if (typeof s.area !== "string") s.area = "";
     if (typeof s.note !== "string") s.note = "";
+    if (typeof s.appointmentDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s.appointmentDate)) s.appointmentDate = "";
+    if (typeof s.appointmentNote !== "string") s.appointmentNote = "";
     if (s.favourite !== true) s.favourite = false;
     if (!s.id) s.id = "s" + Math.random().toString(36).slice(2, 9);
   });
   return state.salons;
 }
 
+function appointmentLabel(salon) {
+  if (!salon.appointmentDate) return "";
+  const parts = salon.appointmentDate.split("-").map(Number);
+  const when = new Date(parts[0], parts[1] - 1, parts[2]);
+  if (Number.isNaN(when.getTime())) return "";
+  const today = new Date();
+  const days = Math.round((when - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
+  const dateText = when.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const relative = days === 0 ? "today" : days === 1 ? "tomorrow" : days > 1 ? "in " + days + " days" : Math.abs(days) + (Math.abs(days) === 1 ? " day ago" : " days ago");
+  return "Appointment " + dateText + " (" + relative + ")";
+}
+
 function renderSalons() {
   const body = $("salons-body");
   if (!body) return;
   body.innerHTML = "";
-  const salons = ensureSalons().slice().sort((a, b) => Number(b.favourite) - Number(a.favourite));
+  const salons = ensureSalons().slice().sort((a, b) =>
+    Number(b.favourite) - Number(a.favourite) ||
+    (a.appointmentDate || "9999-12-31").localeCompare(b.appointmentDate || "9999-12-31"));
   const card = el("div", "products-card");
   card.appendChild(el("p", "slot-type", "Salons & stylists"));
   card.appendChild(el("h3", null, "My saved salons"));
-  card.appendChild(el("p", "products-sub", "Save salons and stylists you trust, with where they are and what they do best. Saved in this browser."));
+  card.appendChild(el("p", "products-sub", "Save salons and stylists you trust, with where they are, what they do best, and your next appointment. Saved in this browser."));
 
   const form = el("form", "product-form");
   const nameLabel = el("label", null, "Salon or stylist name");
@@ -1296,6 +1312,15 @@ function renderSalons() {
   noteInput.placeholder = "e.g. Book a few days ahead; gentle on edges";
   noteInput.maxLength = 120;
   noteLabel.appendChild(noteInput);
+  const apptLabel = el("label", null, "Next appointment (optional)");
+  const apptInput = document.createElement("input");
+  apptInput.type = "date";
+  apptLabel.appendChild(apptInput);
+  const apptNoteLabel = el("label", null, "Appointment note (optional)");
+  const apptNoteInput = document.createElement("input");
+  apptNoteInput.placeholder = "e.g. Knotless braids, medium length";
+  apptNoteInput.maxLength = 120;
+  apptNoteLabel.appendChild(apptNoteInput);
   const error = el("p", "form-error");
   const submit = el("button", "btn btn-primary btn-small", "Save salon");
   submit.type = "submit";
@@ -1303,6 +1328,8 @@ function renderSalons() {
   form.appendChild(areaLabel);
   form.appendChild(specLabel);
   form.appendChild(noteLabel);
+  form.appendChild(apptLabel);
+  form.appendChild(apptNoteLabel);
   form.appendChild(error);
   form.appendChild(submit);
   form.addEventListener("submit", (e) => {
@@ -1318,6 +1345,8 @@ function renderSalons() {
       area,
       specialty: specSelect.value,
       note: noteInput.value.trim(),
+      appointmentDate: apptInput.value,
+      appointmentNote: apptNoteInput.value.trim(),
       favourite: false,
       addedAt: new Date().toISOString()
     });
@@ -1341,6 +1370,9 @@ function renderSalons() {
       main.appendChild(nameRow);
       if (salon.area) main.appendChild(el("p", "product-note", salon.area));
       if (salon.note) main.appendChild(el("p", "product-note", salon.note));
+      const apptText = appointmentLabel(salon);
+      if (apptText) main.appendChild(el("p", "product-note", apptText + (salon.appointmentNote ? " — " + salon.appointmentNote : "")));
+      else if (salon.appointmentNote) main.appendChild(el("p", "product-note", "Appointment note: " + salon.appointmentNote));
       row.appendChild(main);
       const actions = el("div", "product-actions");
       const fav = el("button", "link-btn", salon.favourite ? "Unfavourite" : "Favourite");
@@ -1359,6 +1391,17 @@ function renderSalons() {
         renderSalons();
       });
       actions.appendChild(fav);
+      if (salon.appointmentDate || salon.appointmentNote) {
+        const clearAppt = el("button", "link-btn", "Clear appointment");
+        clearAppt.type = "button";
+        clearAppt.addEventListener("click", () => {
+          const current = ensureSalons().find((s) => s.id === salon.id);
+          if (current) { current.appointmentDate = ""; current.appointmentNote = ""; }
+          saveState();
+          renderSalons();
+        });
+        actions.appendChild(clearAppt);
+      }
       actions.appendChild(del);
       row.appendChild(actions);
       list.appendChild(row);
