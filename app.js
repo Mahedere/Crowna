@@ -627,6 +627,7 @@ function renderOnboarding() {
   $("view-onboarding").hidden = false;
   $("view-main").hidden = true;
   $("main-nav").hidden = true;
+  $("top-actions").hidden = true;
   const card = $("onboarding-card");
   card.innerHTML = "";
 
@@ -796,7 +797,11 @@ function renderLogin(card) {
 
 function switchTab(tab) {
   activeTab = tab;
-  document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("is-active", b.dataset.view === tab));
+  document.querySelectorAll(".nav-btn, .top-action").forEach((b) => {
+    const on = b.dataset.view === tab;
+    b.classList.toggle("is-active", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
   ["planner", "calendar", "library", "tryon", "tutorials", "history", "account"].forEach((t) => {
     $("tab-" + t).hidden = t !== tab;
   });
@@ -1886,6 +1891,7 @@ function renderMain() {
   $("view-onboarding").hidden = true;
   $("view-main").hidden = false;
   $("main-nav").hidden = false;
+  $("top-actions").hidden = false;
   const name = state.account && state.session ? state.account.name.split(" ")[0] : null;
   $("greeting").textContent = name ? name + ", your hairstyle plan" : "Your hairstyle plan";
   $("profile-line").textContent = profileLine();
@@ -1901,7 +1907,7 @@ function renderMain() {
 
 /* ---------- Wiring ---------- */
 
-document.querySelectorAll(".nav-btn").forEach((btn) => {
+document.querySelectorAll(".nav-btn, .top-action").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.view));
 });
 document.querySelectorAll(".chip").forEach((chip) => {
