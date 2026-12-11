@@ -12,7 +12,7 @@
 <script>
 (function(){try{var t=localStorage.getItem("crowna-theme");if(!t){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="light";}})();
 </script>
-<link rel="stylesheet" href="styles.css?v=28" />
+<link rel="stylesheet" href="styles.css?v=29" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M10 70 L20 30 L40 55 L50 20 L60 55 L80 30 L90 70 Z' fill='%23c98a2d'/%3E%3C/svg%3E" />
 </head>
 <body>
@@ -100,6 +100,9 @@
           <input type="search" id="library-search" placeholder="Search styles…" aria-label="Search styles" />
         </div>
         <div id="library-grid" class="style-grid"></div>
+        <section class="products-section" aria-label="Your creator styles">
+          <div id="creator-body" class="products-body"></div>
+        </section>
       </div>
 
       <div id="tab-tryon" class="tab-panel" hidden>
@@ -142,6 +145,6 @@
   </div>
 </footer>
 
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>
