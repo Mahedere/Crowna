@@ -245,6 +245,7 @@ let activeTab = "planner";
 let calendarCursor = null;
 let libraryFilter = "all";
 let librarySearch = "";
+let editingCreatorId = null;
 let tryOnPhotoFile = null;
 let tryOnPhotoUrl = "";
 let tryOnResultUrl = "";
@@ -1533,10 +1534,14 @@ function renderCreatorStyles() {
   if (!body) return;
   body.innerHTML = "";
   const mine = ensureCreatorStyles();
+  const editing = mine.find((s) => s.id === editingCreatorId) || null;
+  if (editingCreatorId && !editing) editingCreatorId = null;
   const card = el("div", "products-card");
   card.appendChild(el("p", "slot-type", "Creator styles"));
-  card.appendChild(el("h3", null, "Share your own style"));
-  card.appendChild(el("p", "products-sub", "Add a style you created or love wearing. For now it is saved only in this browser — public posting comes when Crowna has accounts in the cloud."));
+  card.appendChild(el("h3", null, editing ? "Edit your style" : "Share your own style"));
+  card.appendChild(el("p", "products-sub", editing
+    ? "Update the details below and save. Your style stays saved only in this browser for now."
+    : "Add a style you created or love wearing. For now it is saved only in this browser — public posting comes when Crowna has accounts in the cloud."));
 
   const form = el("form", "product-form");
   const nameLabel = el("label", null, "Style name");
@@ -1574,8 +1579,15 @@ function renderCreatorStyles() {
   tipsInput.placeholder = "e.g. Refresh edges every morning; wrap at night";
   tipsInput.maxLength = 160;
   tipsLabel.appendChild(tipsInput);
+  if (editing) {
+    nameInput.value = editing.name;
+    catSelect.value = editing.category;
+    lastsInput.value = editing.lasts;
+    maintSelect.value = editing.maintenance;
+    tipsInput.value = editing.tips;
+  }
   const error = el("p", "form-error");
-  const submit = el("button", "btn btn-primary btn-small", "Add my style");
+  const submit = el("button", "btn btn-primary btn-small", editing ? "Save changes" : "Add my style");
   submit.type = "submit";
   form.appendChild(nameLabel);
   form.appendChild(catLabel);
@@ -1584,21 +1596,40 @@ function renderCreatorStyles() {
   form.appendChild(tipsLabel);
   form.appendChild(error);
   form.appendChild(submit);
+  if (editing) {
+    const cancel = el("button", "btn btn-ghost btn-small", "Cancel editing");
+    cancel.type = "button";
+    cancel.addEventListener("click", () => {
+      editingCreatorId = null;
+      renderCreatorStyles();
+    });
+    form.appendChild(cancel);
+  }
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const name = nameInput.value.trim();
     if (!name) return;
-    const dupe = ensureCreatorStyles().some((s) => s.name.toLowerCase() === name.toLowerCase());
+    const dupe = ensureCreatorStyles().some((s) => s.id !== editingCreatorId && s.name.toLowerCase() === name.toLowerCase());
     if (dupe) { error.textContent = "You already added a style with that name."; return; }
-    ensureCreatorStyles().unshift({
-      id: "c" + Date.now() + Math.random().toString(36).slice(2, 7),
-      name,
-      category: catSelect.value,
-      lasts: lastsInput.value.trim(),
-      maintenance: maintSelect.value,
-      tips: tipsInput.value.trim(),
-      addedAt: new Date().toISOString()
-    });
+    if (editing) {
+      editing.name = name;
+      editing.category = catSelect.value;
+      editing.lasts = lastsInput.value.trim();
+      editing.maintenance = maintSelect.value;
+      editing.tips = tipsInput.value.trim();
+      editing.updatedAt = new Date().toISOString();
+      editingCreatorId = null;
+    } else {
+      ensureCreatorStyles().unshift({
+        id: "c" + Date.now() + Math.random().toString(36).slice(2, 7),
+        name,
+        category: catSelect.value,
+        lasts: lastsInput.value.trim(),
+        maintenance: maintSelect.value,
+        tips: tipsInput.value.trim(),
+        addedAt: new Date().toISOString()
+      });
+    }
     saveState();
     renderCreatorStyles();
   });
@@ -1622,9 +1653,20 @@ function renderCreatorStyles() {
       if (style.tips) main.appendChild(el("p", "product-note", style.tips));
       row.appendChild(main);
       const actions = el("div", "product-actions");
+      const edit = el("button", "link-btn", editingCreatorId === style.id ? "Editing…" : "Edit");
+      edit.type = "button";
+      edit.disabled = editingCreatorId === style.id;
+      edit.addEventListener("click", () => {
+        editingCreatorId = style.id;
+        renderCreatorStyles();
+        const freshBody = $("creator-body");
+        if (freshBody) freshBody.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      actions.appendChild(edit);
       const del = el("button", "link-btn", "Delete");
       del.type = "button";
       del.addEventListener("click", () => {
+        if (editingCreatorId === style.id) editingCreatorId = null;
         state.creatorStyles = ensureCreatorStyles().filter((s) => s.id !== style.id);
         saveState();
         renderCreatorStyles();
@@ -2001,6 +2043,7 @@ function renderAccount() {
   reset.type = "button";
   reset.addEventListener("click", () => {
     state = { account: null, session: false, profile: {}, schedule: [], history: [], preferences: { moreCategories: [], lessCategories: [], hideNotAgain: false }, care: { logs: [], checks: {} }, products: [], salons: [], creatorStyles: [] };
+    editingCreatorId = null;
     saveState();
     onboardingStep = -1;
     renderOnboarding();
