@@ -1524,6 +1524,7 @@ function ensureCreatorStyles() {
     if (typeof s.lasts !== "string") s.lasts = "";
     if (!["Low", "Medium", "High"].includes(s.maintenance)) s.maintenance = "Medium";
     if (typeof s.tips !== "string") s.tips = "";
+    if (s.favourite !== true) s.favourite = false;
     if (!s.id) s.id = "c" + Math.random().toString(36).slice(2, 9);
   });
   return state.creatorStyles;
@@ -1627,6 +1628,7 @@ function renderCreatorStyles() {
         lasts: lastsInput.value.trim(),
         maintenance: maintSelect.value,
         tips: tipsInput.value.trim(),
+        favourite: false,
         addedAt: new Date().toISOString()
       });
     }
@@ -1640,19 +1642,31 @@ function renderCreatorStyles() {
   } else {
     card.appendChild(el("h4", "product-group-title", "Your styles (" + mine.length + ")"));
     const list = el("div", "product-list");
-    mine.forEach((style) => {
+    // Favourites stay on top; the rest keep their newest-first order.
+    mine.slice().sort((a, b) => Number(b.favourite) - Number(a.favourite)).forEach((style) => {
       const row = el("div", "product-row");
       const main = el("div", "product-main");
       const nameRow = el("div", "product-name-row");
       nameRow.appendChild(el("strong", null, style.name));
       nameRow.appendChild(el("span", "pill", style.category));
       nameRow.appendChild(el("span", "pill pill-gold", "Yours"));
+      if (style.favourite) nameRow.appendChild(el("span", "pill pill-gold", "Favourite"));
       main.appendChild(nameRow);
       const meta = [style.lasts ? "Lasts " + style.lasts : "", style.maintenance + " maintenance"].filter(Boolean).join(" · ");
       main.appendChild(el("p", "product-note", meta));
       if (style.tips) main.appendChild(el("p", "product-note", style.tips));
       row.appendChild(main);
       const actions = el("div", "product-actions");
+      const fav = el("button", "link-btn", style.favourite ? "Unfavourite" : "Favourite");
+      fav.type = "button";
+      fav.setAttribute("aria-pressed", style.favourite ? "true" : "false");
+      fav.addEventListener("click", () => {
+        const current = ensureCreatorStyles().find((s) => s.id === style.id);
+        if (current) current.favourite = !current.favourite;
+        saveState();
+        renderCreatorStyles();
+      });
+      actions.appendChild(fav);
       const edit = el("button", "link-btn", editingCreatorId === style.id ? "Editing…" : "Edit");
       edit.type = "button";
       edit.disabled = editingCreatorId === style.id;
