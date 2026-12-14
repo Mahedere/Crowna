@@ -1667,6 +1667,40 @@ function renderCreatorStyles() {
         renderCreatorStyles();
       });
       actions.appendChild(fav);
+      const share = el("button", "link-btn", "Share");
+      share.type = "button";
+      share.setAttribute("aria-label", "Copy details for " + style.name + " to share");
+      share.addEventListener("click", async () => {
+        const lines = [
+          "👑 " + style.name + " (" + style.category + ")",
+          [style.lasts ? "Lasts " + style.lasts : "", style.maintenance + " maintenance"].filter(Boolean).join(" · "),
+          style.tips ? "Tips: " + style.tips : "",
+          "— shared from Crowna"
+        ].filter(Boolean);
+        const text = lines.join("\n");
+        let copied = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          }
+        } catch (err) { copied = false; }
+        if (!copied) {
+          // Fallback for browsers without the async clipboard API.
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.setAttribute("readonly", "");
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          try { copied = document.execCommand("copy"); } catch (err) { copied = false; }
+          area.remove();
+        }
+        share.textContent = copied ? "Copied!" : "Copy failed";
+        window.setTimeout(() => { share.textContent = "Share"; }, 2000);
+      });
+      actions.appendChild(share);
       const edit = el("button", "link-btn", editingCreatorId === style.id ? "Editing…" : "Edit");
       edit.type = "button";
       edit.disabled = editingCreatorId === style.id;
