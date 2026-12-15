@@ -1524,6 +1524,7 @@ function ensureCreatorStyles() {
     if (typeof s.lasts !== "string") s.lasts = "";
     if (!["Low", "Medium", "High"].includes(s.maintenance)) s.maintenance = "Medium";
     if (typeof s.tips !== "string") s.tips = "";
+    if (typeof s.photoUrl !== "string" || !/^https?:\/\/\S+$/i.test(s.photoUrl)) s.photoUrl = "";
     if (s.favourite !== true) s.favourite = false;
     if (!s.id) s.id = "c" + Math.random().toString(36).slice(2, 9);
   });
@@ -1580,12 +1581,19 @@ function renderCreatorStyles() {
   tipsInput.placeholder = "e.g. Refresh edges every morning; wrap at night";
   tipsInput.maxLength = 160;
   tipsLabel.appendChild(tipsInput);
+  const photoLabel = el("label", null, "Photo link (optional)");
+  const photoInput = document.createElement("input");
+  photoInput.type = "url";
+  photoInput.placeholder = "https://… link to a photo of the style";
+  photoInput.maxLength = 500;
+  photoLabel.appendChild(photoInput);
   if (editing) {
     nameInput.value = editing.name;
     catSelect.value = editing.category;
     lastsInput.value = editing.lasts;
     maintSelect.value = editing.maintenance;
     tipsInput.value = editing.tips;
+    photoInput.value = editing.photoUrl || "";
   }
   const error = el("p", "form-error");
   const submit = el("button", "btn btn-primary btn-small", editing ? "Save changes" : "Add my style");
@@ -1595,6 +1603,7 @@ function renderCreatorStyles() {
   form.appendChild(lastsLabel);
   form.appendChild(maintLabel);
   form.appendChild(tipsLabel);
+  form.appendChild(photoLabel);
   form.appendChild(error);
   form.appendChild(submit);
   if (editing) {
@@ -1612,12 +1621,15 @@ function renderCreatorStyles() {
     if (!name) return;
     const dupe = ensureCreatorStyles().some((s) => s.id !== editingCreatorId && s.name.toLowerCase() === name.toLowerCase());
     if (dupe) { error.textContent = "You already added a style with that name."; return; }
+    const photoUrl = photoInput.value.trim();
+    if (photoUrl && !/^https?:\/\/\S+$/i.test(photoUrl)) { error.textContent = "Photo link must start with http:// or https://"; return; }
     if (editing) {
       editing.name = name;
       editing.category = catSelect.value;
       editing.lasts = lastsInput.value.trim();
       editing.maintenance = maintSelect.value;
       editing.tips = tipsInput.value.trim();
+      editing.photoUrl = photoUrl;
       editing.updatedAt = new Date().toISOString();
       editingCreatorId = null;
     } else {
@@ -1628,6 +1640,7 @@ function renderCreatorStyles() {
         lasts: lastsInput.value.trim(),
         maintenance: maintSelect.value,
         tips: tipsInput.value.trim(),
+        photoUrl,
         favourite: false,
         addedAt: new Date().toISOString()
       });
@@ -1645,6 +1658,15 @@ function renderCreatorStyles() {
     // Favourites stay on top; the rest keep their newest-first order.
     mine.slice().sort((a, b) => Number(b.favourite) - Number(a.favourite)).forEach((style) => {
       const row = el("div", "product-row");
+      if (style.photoUrl) {
+        const thumb = document.createElement("img");
+        thumb.className = "creator-thumb";
+        thumb.src = style.photoUrl;
+        thumb.alt = style.name;
+        thumb.loading = "lazy";
+        thumb.addEventListener("error", () => thumb.remove());
+        row.appendChild(thumb);
+      }
       const main = el("div", "product-main");
       const nameRow = el("div", "product-name-row");
       nameRow.appendChild(el("strong", null, style.name));
@@ -1675,6 +1697,7 @@ function renderCreatorStyles() {
           "👑 " + style.name + " (" + style.category + ")",
           [style.lasts ? "Lasts " + style.lasts : "", style.maintenance + " maintenance"].filter(Boolean).join(" · "),
           style.tips ? "Tips: " + style.tips : "",
+          style.photoUrl ? "Photo: " + style.photoUrl : "",
           "— shared from Crowna"
         ].filter(Boolean);
         const text = lines.join("\n");

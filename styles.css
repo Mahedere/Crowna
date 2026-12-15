@@ -226,6 +226,7 @@ h3 { color: var(--plum); }
 .product-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .product-idea-row { border-style: dashed; }
 .product-idea-row .link-btn { min-height: 44px; }
+.creator-thumb { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: linear-gradient(135deg, var(--gold-soft), var(--plum-soft)); flex: none; }
 
 /* Photos */
 .slot-card { --card-pad: 22px; overflow: hidden; }
