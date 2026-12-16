@@ -1724,6 +1724,32 @@ function renderCreatorStyles() {
         window.setTimeout(() => { share.textContent = "Share"; }, 2000);
       });
       actions.appendChild(share);
+      const duplicate = el("button", "link-btn", "Duplicate");
+      duplicate.type = "button";
+      duplicate.setAttribute("aria-label", "Duplicate " + style.name);
+      duplicate.addEventListener("click", () => {
+        const existing = new Set(ensureCreatorStyles().map((s) => s.name.toLowerCase()));
+        let copyName = "";
+        for (let n = 1; !copyName; n += 1) {
+          const suffix = n === 1 ? " copy" : " copy " + n;
+          const candidate = style.name.slice(0, 80 - suffix.length) + suffix;
+          if (!existing.has(candidate.toLowerCase())) copyName = candidate;
+        }
+        ensureCreatorStyles().unshift({
+          id: "c" + Date.now() + Math.random().toString(36).slice(2, 7),
+          name: copyName,
+          category: style.category,
+          lasts: style.lasts,
+          maintenance: style.maintenance,
+          tips: style.tips,
+          photoUrl: style.photoUrl || "",
+          favourite: false,
+          addedAt: new Date().toISOString()
+        });
+        saveState();
+        renderCreatorStyles();
+      });
+      actions.appendChild(duplicate);
       const edit = el("button", "link-btn", editingCreatorId === style.id ? "Editing…" : "Edit");
       edit.type = "button";
       edit.disabled = editingCreatorId === style.id;
