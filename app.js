@@ -1653,11 +1653,21 @@ function renderCreatorStyles() {
   if (!mine.length) {
     card.appendChild(el("p", "empty-note", "No styles of your own yet. Add your first one above."));
   } else {
-    card.appendChild(el("h4", "product-group-title", "Your styles (" + mine.length + ")"));
+    const listTitle = el("h4", "product-group-title", "Your styles (" + mine.length + ")");
+    card.appendChild(listTitle);
+    const search = document.createElement("input");
+    search.type = "search";
+    search.className = "creator-search";
+    search.placeholder = "Search your styles…";
+    search.setAttribute("aria-label", "Search your creator styles");
+    card.appendChild(search);
+    const noMatch = el("p", "empty-note", "No styles of yours match that search yet.");
+    noMatch.hidden = true;
     const list = el("div", "product-list");
     // Favourites stay on top; the rest keep their newest-first order.
     mine.slice().sort((a, b) => Number(b.favourite) - Number(a.favourite)).forEach((style) => {
       const row = el("div", "product-row");
+      row.dataset.search = [style.name, style.category, style.maintenance, style.tips].join(" ").toLowerCase();
       if (style.photoUrl) {
         const thumb = document.createElement("img");
         thumb.className = "creator-thumb";
@@ -1773,6 +1783,21 @@ function renderCreatorStyles() {
       list.appendChild(row);
     });
     card.appendChild(list);
+    card.appendChild(noMatch);
+    // Filter in place so the search box keeps focus while typing.
+    search.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      let shown = 0;
+      list.querySelectorAll(".product-row").forEach((row) => {
+        const match = !q || row.dataset.search.includes(q);
+        row.hidden = !match;
+        if (match) shown += 1;
+      });
+      noMatch.hidden = shown > 0;
+      listTitle.textContent = q
+        ? "Your styles (" + shown + " of " + mine.length + ")"
+        : "Your styles (" + mine.length + ")";
+    });
   }
   body.appendChild(card);
 }
