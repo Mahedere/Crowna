@@ -246,6 +246,7 @@ let calendarCursor = null;
 let libraryFilter = "all";
 let librarySearch = "";
 let editingCreatorId = null;
+let creatorFilter = "all";
 let tryOnPhotoFile = null;
 let tryOnPhotoUrl = "";
 let tryOnResultUrl = "";
@@ -1661,6 +1662,21 @@ function renderCreatorStyles() {
     search.placeholder = "Search your styles…";
     search.setAttribute("aria-label", "Search your creator styles");
     card.appendChild(search);
+    // Category chips for the categories you actually have styles in.
+    const presentCategories = STYLE_CATEGORIES.filter((cat) => mine.some((s) => s.category === cat));
+    if (creatorFilter !== "all" && !presentCategories.includes(creatorFilter)) creatorFilter = "all";
+    const filterRow = el("div", "creator-filters");
+    filterRow.setAttribute("role", "group");
+    filterRow.setAttribute("aria-label", "Filter your styles by category");
+    ["all"].concat(presentCategories).forEach((cat) => {
+      const count = cat === "all" ? mine.length : mine.filter((s) => s.category === cat).length;
+      const chip = el("button", "creator-chip" + (creatorFilter === cat ? " is-active" : ""), (cat === "all" ? "All" : cat) + " (" + count + ")");
+      chip.type = "button";
+      chip.dataset.category = cat;
+      chip.setAttribute("aria-pressed", creatorFilter === cat ? "true" : "false");
+      filterRow.appendChild(chip);
+    });
+    card.appendChild(filterRow);
     const noMatch = el("p", "empty-note", "No styles of yours match that search yet.");
     noMatch.hidden = true;
     const list = el("div", "product-list");
@@ -1668,6 +1684,7 @@ function renderCreatorStyles() {
     mine.slice().sort((a, b) => Number(b.favourite) - Number(a.favourite)).forEach((style) => {
       const row = el("div", "product-row");
       row.dataset.search = [style.name, style.category, style.maintenance, style.tips].join(" ").toLowerCase();
+      row.dataset.category = style.category;
       if (style.photoUrl) {
         const thumb = document.createElement("img");
         thumb.className = "creator-thumb";
@@ -1785,19 +1802,37 @@ function renderCreatorStyles() {
     card.appendChild(list);
     card.appendChild(noMatch);
     // Filter in place so the search box keeps focus while typing.
-    search.addEventListener("input", () => {
+    // Search text and the category chip combine.
+    const applyCreatorFilter = () => {
       const q = search.value.trim().toLowerCase();
       let shown = 0;
       list.querySelectorAll(".product-row").forEach((row) => {
-        const match = !q || row.dataset.search.includes(q);
+        const match = (!q || row.dataset.search.includes(q))
+          && (creatorFilter === "all" || row.dataset.category === creatorFilter);
         row.hidden = !match;
         if (match) shown += 1;
       });
       noMatch.hidden = shown > 0;
-      listTitle.textContent = q
+      noMatch.textContent = creatorFilter === "all"
+        ? "No styles of yours match that search yet."
+        : "No " + creatorFilter + " styles of yours match yet.";
+      listTitle.textContent = (q || creatorFilter !== "all")
         ? "Your styles (" + shown + " of " + mine.length + ")"
         : "Your styles (" + mine.length + ")";
+    };
+    search.addEventListener("input", applyCreatorFilter);
+    filterRow.querySelectorAll(".creator-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        creatorFilter = chip.dataset.category;
+        filterRow.querySelectorAll(".creator-chip").forEach((c) => {
+          const active = c === chip;
+          c.classList.toggle("is-active", active);
+          c.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        applyCreatorFilter();
+      });
     });
+    applyCreatorFilter();
   }
   body.appendChild(card);
 }

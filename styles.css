@@ -228,6 +228,10 @@ h3 { color: var(--plum); }
 .product-idea-row .link-btn { min-height: 44px; }
 .creator-thumb { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: linear-gradient(135deg, var(--gold-soft), var(--plum-soft)); flex: none; }
 .creator-search { width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); font: inherit; background: var(--surface); color: var(--ink); box-sizing: border-box; margin-bottom: 10px; }
+.creator-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.creator-chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 14px; border-radius: 999px; font-weight: 700; cursor: pointer; font: inherit; min-height: 44px; touch-action: manipulation; }
+.creator-chip.is-active { background: var(--plum); color: #fff; border-color: var(--plum); }
+:root[data-theme="dark"] .creator-chip.is-active { background: var(--gold); color: #241722; border-color: var(--gold); }
 .product-row[hidden] { display: none; }
 
 /* Photos */
