@@ -232,6 +232,8 @@ h3 { color: var(--plum); }
 .creator-chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 14px; border-radius: 999px; font-weight: 700; cursor: pointer; font: inherit; min-height: 44px; touch-action: manipulation; }
 .creator-chip.is-active { background: var(--plum); color: #fff; border-color: var(--plum); }
 :root[data-theme="dark"] .creator-chip.is-active { background: var(--gold); color: #241722; border-color: var(--gold); }
+.creator-sort-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-weight: 700; margin-bottom: 10px; }
+.creator-sort { min-height: 44px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); font: inherit; background: var(--surface); color: var(--ink); }
 .product-row[hidden] { display: none; }
 
 /* Photos */

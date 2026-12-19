@@ -247,6 +247,7 @@ let libraryFilter = "all";
 let librarySearch = "";
 let editingCreatorId = null;
 let creatorFilter = "all";
+let creatorSort = "favourites";
 let tryOnPhotoFile = null;
 let tryOnPhotoUrl = "";
 let tryOnResultUrl = "";
@@ -1677,11 +1678,42 @@ function renderCreatorStyles() {
       filterRow.appendChild(chip);
     });
     card.appendChild(filterRow);
+    const sortLabel = el("label", "creator-sort-row", "Sort your styles");
+    const sortSelect = document.createElement("select");
+    sortSelect.className = "creator-sort";
+    sortSelect.setAttribute("aria-label", "Sort your creator styles");
+    [["favourites", "Favourites first"], ["newest", "Newest first"], ["name", "Name A–Z"], ["maintenance", "Easiest upkeep first"]].forEach(([value, label]) => {
+      const opt = document.createElement("option");
+      opt.value = value;
+      opt.textContent = label;
+      sortSelect.appendChild(opt);
+    });
+    if (!["favourites", "newest", "name", "maintenance"].includes(creatorSort)) creatorSort = "favourites";
+    sortSelect.value = creatorSort;
+    sortSelect.addEventListener("change", () => {
+      creatorSort = sortSelect.value;
+      renderCreatorStyles();
+    });
+    sortLabel.appendChild(sortSelect);
+    card.appendChild(sortLabel);
     const noMatch = el("p", "empty-note", "No styles of yours match that search yet.");
     noMatch.hidden = true;
     const list = el("div", "product-list");
-    // Favourites stay on top; the rest keep their newest-first order.
-    mine.slice().sort((a, b) => Number(b.favourite) - Number(a.favourite)).forEach((style) => {
+    // Favourites stay on top by default; other sorts are one tap away above.
+    const maintenanceRank = { Low: 0, Medium: 1, High: 2 };
+    const addedTime = (s) => {
+      const t = Date.parse(s.addedAt || "");
+      return Number.isNaN(t) ? 0 : t;
+    };
+    mine.slice().sort((a, b) => {
+      if (creatorSort === "name") return a.name.localeCompare(b.name);
+      if (creatorSort === "newest") return addedTime(b) - addedTime(a);
+      if (creatorSort === "maintenance") {
+        return (maintenanceRank[a.maintenance] - maintenanceRank[b.maintenance])
+          || (Number(b.favourite) - Number(a.favourite));
+      }
+      return Number(b.favourite) - Number(a.favourite);
+    }).forEach((style) => {
       const row = el("div", "product-row");
       row.dataset.search = [style.name, style.category, style.maintenance, style.tips].join(" ").toLowerCase();
       row.dataset.category = style.category;
