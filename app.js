@@ -248,6 +248,7 @@ let librarySearch = "";
 let editingCreatorId = null;
 let creatorFilter = "all";
 let creatorSort = "favourites";
+let creatorFavouritesOnly = false;
 let tryOnPhotoFile = null;
 let tryOnPhotoUrl = "";
 let tryOnResultUrl = "";
@@ -1678,6 +1679,10 @@ function renderCreatorStyles() {
       filterRow.appendChild(chip);
     });
     card.appendChild(filterRow);
+    const favToggle = el("button", "creator-chip creator-fav-toggle" + (creatorFavouritesOnly ? " is-active" : ""), "Favourites only");
+    favToggle.type = "button";
+    favToggle.setAttribute("aria-pressed", creatorFavouritesOnly ? "true" : "false");
+    card.appendChild(favToggle);
     const sortLabel = el("label", "creator-sort-row", "Sort your styles");
     const sortSelect = document.createElement("select");
     sortSelect.className = "creator-sort";
@@ -1717,6 +1722,7 @@ function renderCreatorStyles() {
       const row = el("div", "product-row");
       row.dataset.search = [style.name, style.category, style.maintenance, style.tips].join(" ").toLowerCase();
       row.dataset.category = style.category;
+      row.dataset.favourite = style.favourite ? "true" : "false";
       if (style.photoUrl) {
         const thumb = document.createElement("img");
         thumb.className = "creator-thumb";
@@ -1840,18 +1846,27 @@ function renderCreatorStyles() {
       let shown = 0;
       list.querySelectorAll(".product-row").forEach((row) => {
         const match = (!q || row.dataset.search.includes(q))
-          && (creatorFilter === "all" || row.dataset.category === creatorFilter);
+          && (creatorFilter === "all" || row.dataset.category === creatorFilter)
+          && (!creatorFavouritesOnly || row.dataset.favourite === "true");
         row.hidden = !match;
         if (match) shown += 1;
       });
       noMatch.hidden = shown > 0;
-      noMatch.textContent = creatorFilter === "all"
-        ? "No styles of yours match that search yet."
-        : "No " + creatorFilter + " styles of yours match yet.";
-      listTitle.textContent = (q || creatorFilter !== "all")
+      noMatch.textContent = creatorFavouritesOnly && !mine.some((s) => s.favourite)
+        ? "No favourite styles yet. Tap Favourite on a style to pin it here."
+        : creatorFilter === "all"
+          ? "No styles of yours match that search yet."
+          : "No " + creatorFilter + " styles of yours match yet.";
+      listTitle.textContent = (q || creatorFilter !== "all" || creatorFavouritesOnly)
         ? "Your styles (" + shown + " of " + mine.length + ")"
         : "Your styles (" + mine.length + ")";
     };
+    favToggle.addEventListener("click", () => {
+      creatorFavouritesOnly = !creatorFavouritesOnly;
+      favToggle.classList.toggle("is-active", creatorFavouritesOnly);
+      favToggle.setAttribute("aria-pressed", creatorFavouritesOnly ? "true" : "false");
+      applyCreatorFilter();
+    });
     search.addEventListener("input", applyCreatorFilter);
     filterRow.querySelectorAll(".creator-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
