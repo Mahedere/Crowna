@@ -1683,6 +1683,10 @@ function renderCreatorStyles() {
     favToggle.type = "button";
     favToggle.setAttribute("aria-pressed", creatorFavouritesOnly ? "true" : "false");
     card.appendChild(favToggle);
+    const clearFilters = el("button", "creator-chip creator-clear", "Clear filters");
+    clearFilters.type = "button";
+    clearFilters.hidden = true;
+    card.appendChild(clearFilters);
     const sortLabel = el("label", "creator-sort-row", "Sort your styles");
     const sortSelect = document.createElement("select");
     sortSelect.className = "creator-sort";
@@ -1860,7 +1864,22 @@ function renderCreatorStyles() {
       listTitle.textContent = (q || creatorFilter !== "all" || creatorFavouritesOnly)
         ? "Your styles (" + shown + " of " + mine.length + ")"
         : "Your styles (" + mine.length + ")";
+      clearFilters.hidden = !(q || creatorFilter !== "all" || creatorFavouritesOnly);
     };
+    clearFilters.addEventListener("click", () => {
+      search.value = "";
+      creatorFilter = "all";
+      creatorFavouritesOnly = false;
+      favToggle.classList.remove("is-active");
+      favToggle.setAttribute("aria-pressed", "false");
+      filterRow.querySelectorAll(".creator-chip").forEach((c) => {
+        const active = c.dataset.category === "all";
+        c.classList.toggle("is-active", active);
+        c.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      applyCreatorFilter();
+      search.focus();
+    });
     favToggle.addEventListener("click", () => {
       creatorFavouritesOnly = !creatorFavouritesOnly;
       favToggle.classList.toggle("is-active", creatorFavouritesOnly);
