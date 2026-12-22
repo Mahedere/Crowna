@@ -1831,7 +1831,23 @@ function renderCreatorStyles() {
       actions.appendChild(edit);
       const del = el("button", "link-btn", "Delete");
       del.type = "button";
+      del.setAttribute("aria-label", "Delete " + style.name);
+      // Two taps to delete, so one accidental tap on a phone can't lose a style.
+      let confirmDelete = false;
+      let confirmTimer = null;
       del.addEventListener("click", () => {
+        if (!confirmDelete) {
+          confirmDelete = true;
+          del.textContent = "Tap again to delete";
+          del.setAttribute("aria-label", "Confirm deleting " + style.name);
+          confirmTimer = window.setTimeout(() => {
+            confirmDelete = false;
+            del.textContent = "Delete";
+            del.setAttribute("aria-label", "Delete " + style.name);
+          }, 3000);
+          return;
+        }
+        window.clearTimeout(confirmTimer);
         if (editingCreatorId === style.id) editingCreatorId = null;
         state.creatorStyles = ensureCreatorStyles().filter((s) => s.id !== style.id);
         saveState();
