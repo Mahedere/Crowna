@@ -1743,7 +1743,14 @@ function renderCreatorStyles() {
       nameRow.appendChild(el("span", "pill pill-gold", "Yours"));
       if (style.favourite) nameRow.appendChild(el("span", "pill pill-gold", "Favourite"));
       main.appendChild(nameRow);
-      const meta = [style.lasts ? "Lasts " + style.lasts : "", style.maintenance + " maintenance"].filter(Boolean).join(" · ");
+      const wornEntries = (Array.isArray(state.history) ? state.history : []).filter((h) => h.styleId === style.id);
+      const wornToday = wornEntries.some((h) => {
+        const d = new Date(h.endDate || h.startDate || "");
+        const now = new Date();
+        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+      });
+      const meta = [style.lasts ? "Lasts " + style.lasts : "", style.maintenance + " maintenance",
+        wornEntries.length ? "Worn " + wornEntries.length + (wornEntries.length === 1 ? " time" : " times") : ""].filter(Boolean).join(" · ");
       main.appendChild(el("p", "product-note", meta));
       if (style.tips) main.appendChild(el("p", "product-note", style.tips));
       row.appendChild(main);
@@ -1758,6 +1765,27 @@ function renderCreatorStyles() {
         renderCreatorStyles();
       });
       actions.appendChild(fav);
+      const wore = el("button", "link-btn", wornToday ? "Wore it today ✓" : "Wore it");
+      wore.type = "button";
+      wore.disabled = wornToday;
+      wore.setAttribute("aria-label", wornToday ? style.name + " already logged in your history today" : "Log " + style.name + " in your style history");
+      wore.addEventListener("click", () => {
+        if (!Array.isArray(state.history)) state.history = [];
+        const now = new Date().toISOString();
+        state.history.unshift({
+          styleId: style.id,
+          styleName: style.name,
+          category: style.category,
+          startDate: now,
+          endDate: now,
+          rating: null,
+          photoUrl: style.photoUrl || ""
+        });
+        saveState();
+        renderCreatorStyles();
+        renderHistory();
+      });
+      actions.appendChild(wore);
       const share = el("button", "link-btn", "Share");
       share.type = "button";
       share.setAttribute("aria-label", "Copy details for " + style.name + " to share");
@@ -2144,10 +2172,12 @@ function renderHistory() {
   state.history.forEach((entry, index) => {
     const item = el("div", "history-item");
     const pastStyle = styleById(entry.styleId);
-    if (pastStyle) {
+    const historyPhoto = pastStyle ? styleImage(pastStyle)
+      : (typeof entry.photoUrl === "string" && /^https?:\/\/\S+$/i.test(entry.photoUrl) ? entry.photoUrl : "");
+    if (historyPhoto) {
       const thumb = document.createElement("img");
       thumb.className = "history-thumb";
-      thumb.src = styleImage(pastStyle);
+      thumb.src = historyPhoto;
       thumb.alt = entry.styleName + " hairstyle photo";
       thumb.loading = "lazy";
       thumb.addEventListener("error", () => thumb.remove());
