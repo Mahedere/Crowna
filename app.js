@@ -1691,13 +1691,13 @@ function renderCreatorStyles() {
     const sortSelect = document.createElement("select");
     sortSelect.className = "creator-sort";
     sortSelect.setAttribute("aria-label", "Sort your creator styles");
-    [["favourites", "Favourites first"], ["newest", "Newest first"], ["name", "Name A–Z"], ["maintenance", "Easiest upkeep first"], ["worn", "Most worn first"]].forEach(([value, label]) => {
+    [["favourites", "Favourites first"], ["newest", "Newest first"], ["name", "Name A–Z"], ["maintenance", "Easiest upkeep first"], ["worn", "Most worn first"], ["recent", "Recently worn first"]].forEach(([value, label]) => {
       const opt = document.createElement("option");
       opt.value = value;
       opt.textContent = label;
       sortSelect.appendChild(opt);
     });
-    if (!["favourites", "newest", "name", "maintenance", "worn"].includes(creatorSort)) creatorSort = "favourites";
+    if (!["favourites", "newest", "name", "maintenance", "worn", "recent"].includes(creatorSort)) creatorSort = "favourites";
     sortSelect.value = creatorSort;
     sortSelect.addEventListener("change", () => {
       creatorSort = sortSelect.value;
@@ -1715,7 +1715,15 @@ function renderCreatorStyles() {
       return Number.isNaN(t) ? 0 : t;
     };
     const wornCount = (s) => (Array.isArray(state.history) ? state.history : []).filter((h) => h.styleId === s.id).length;
+    // Most recent History entry for a style; never-worn styles get 0 and sort last.
+    const lastWornTime = (s) => (Array.isArray(state.history) ? state.history : [])
+      .filter((h) => h.styleId === s.id)
+      .reduce((latest, h) => {
+        const t = Date.parse(h.endDate || h.startDate || "");
+        return Number.isNaN(t) ? latest : Math.max(latest, t);
+      }, 0);
     mine.slice().sort((a, b) => {
+      if (creatorSort === "recent") return (lastWornTime(b) - lastWornTime(a)) || a.name.localeCompare(b.name);
       if (creatorSort === "worn") return (wornCount(b) - wornCount(a)) || a.name.localeCompare(b.name);
       if (creatorSort === "name") return a.name.localeCompare(b.name);
       if (creatorSort === "newest") return addedTime(b) - addedTime(a);
