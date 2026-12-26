@@ -1759,8 +1759,10 @@ function renderCreatorStyles() {
         const now = new Date();
         return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
       });
+      const lastWorn = lastWornTime(style);
       const meta = [style.lasts ? "Lasts " + style.lasts : "", style.maintenance + " maintenance",
-        wornEntries.length ? "Worn " + wornEntries.length + (wornEntries.length === 1 ? " time" : " times") : ""].filter(Boolean).join(" · ");
+        wornEntries.length ? "Worn " + wornEntries.length + (wornEntries.length === 1 ? " time" : " times") : "Not worn yet",
+        lastWorn ? "Last worn " + fmtDate(new Date(lastWorn)) : ""].filter(Boolean).join(" · ");
       main.appendChild(el("p", "product-note", meta));
       if (style.tips) main.appendChild(el("p", "product-note", style.tips));
       row.appendChild(main);
