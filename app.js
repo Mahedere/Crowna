@@ -249,6 +249,7 @@ let editingCreatorId = null;
 let creatorFilter = "all";
 let creatorSort = "favourites";
 let creatorFavouritesOnly = false;
+let creatorNeverWornOnly = false;
 let tryOnPhotoFile = null;
 let tryOnPhotoUrl = "";
 let tryOnResultUrl = "";
@@ -1683,6 +1684,10 @@ function renderCreatorStyles() {
     favToggle.type = "button";
     favToggle.setAttribute("aria-pressed", creatorFavouritesOnly ? "true" : "false");
     card.appendChild(favToggle);
+    const neverWornToggle = el("button", "creator-chip creator-never-worn-toggle" + (creatorNeverWornOnly ? " is-active" : ""), "Never worn");
+    neverWornToggle.type = "button";
+    neverWornToggle.setAttribute("aria-pressed", creatorNeverWornOnly ? "true" : "false");
+    card.appendChild(neverWornToggle);
     const clearFilters = el("button", "creator-chip creator-clear", "Clear filters");
     clearFilters.type = "button";
     clearFilters.hidden = true;
@@ -1737,6 +1742,7 @@ function renderCreatorStyles() {
       row.dataset.search = [style.name, style.category, style.maintenance, style.tips].join(" ").toLowerCase();
       row.dataset.category = style.category;
       row.dataset.favourite = style.favourite ? "true" : "false";
+      row.dataset.worn = (Array.isArray(state.history) ? state.history : []).some((h) => h.styleId === style.id) ? "true" : "false";
       if (style.photoUrl) {
         const thumb = document.createElement("img");
         thumb.className = "creator-thumb";
@@ -1907,27 +1913,33 @@ function renderCreatorStyles() {
       list.querySelectorAll(".product-row").forEach((row) => {
         const match = (!q || row.dataset.search.includes(q))
           && (creatorFilter === "all" || row.dataset.category === creatorFilter)
-          && (!creatorFavouritesOnly || row.dataset.favourite === "true");
+          && (!creatorFavouritesOnly || row.dataset.favourite === "true")
+          && (!creatorNeverWornOnly || row.dataset.worn !== "true");
         row.hidden = !match;
         if (match) shown += 1;
       });
       noMatch.hidden = shown > 0;
-      noMatch.textContent = creatorFavouritesOnly && !mine.some((s) => s.favourite)
+      noMatch.textContent = creatorNeverWornOnly && mine.every((s) => (Array.isArray(state.history) ? state.history : []).some((h) => h.styleId === s.id))
+        ? "You have worn all your styles at least once. Nice rotation!"
+        : creatorFavouritesOnly && !mine.some((s) => s.favourite)
         ? "No favourite styles yet. Tap Favourite on a style to pin it here."
         : creatorFilter === "all"
           ? "No styles of yours match that search yet."
           : "No " + creatorFilter + " styles of yours match yet.";
-      listTitle.textContent = (q || creatorFilter !== "all" || creatorFavouritesOnly)
+      listTitle.textContent = (q || creatorFilter !== "all" || creatorFavouritesOnly || creatorNeverWornOnly)
         ? "Your styles (" + shown + " of " + mine.length + ")"
         : "Your styles (" + mine.length + ")";
-      clearFilters.hidden = !(q || creatorFilter !== "all" || creatorFavouritesOnly);
+      clearFilters.hidden = !(q || creatorFilter !== "all" || creatorFavouritesOnly || creatorNeverWornOnly);
     };
     clearFilters.addEventListener("click", () => {
       search.value = "";
       creatorFilter = "all";
       creatorFavouritesOnly = false;
+      creatorNeverWornOnly = false;
       favToggle.classList.remove("is-active");
       favToggle.setAttribute("aria-pressed", "false");
+      neverWornToggle.classList.remove("is-active");
+      neverWornToggle.setAttribute("aria-pressed", "false");
       filterRow.querySelectorAll(".creator-chip").forEach((c) => {
         const active = c.dataset.category === "all";
         c.classList.toggle("is-active", active);
@@ -1940,6 +1952,12 @@ function renderCreatorStyles() {
       creatorFavouritesOnly = !creatorFavouritesOnly;
       favToggle.classList.toggle("is-active", creatorFavouritesOnly);
       favToggle.setAttribute("aria-pressed", creatorFavouritesOnly ? "true" : "false");
+      applyCreatorFilter();
+    });
+    neverWornToggle.addEventListener("click", () => {
+      creatorNeverWornOnly = !creatorNeverWornOnly;
+      neverWornToggle.classList.toggle("is-active", creatorNeverWornOnly);
+      neverWornToggle.setAttribute("aria-pressed", creatorNeverWornOnly ? "true" : "false");
       applyCreatorFilter();
     });
     search.addEventListener("input", applyCreatorFilter);
