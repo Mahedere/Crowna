@@ -250,6 +250,7 @@ let creatorFilter = "all";
 let creatorSort = "favourites";
 let creatorFavouritesOnly = false;
 let creatorNeverWornOnly = false;
+let creatorLowMaintenanceOnly = false;
 let tryOnPhotoFile = null;
 let tryOnPhotoUrl = "";
 let tryOnResultUrl = "";
@@ -1688,6 +1689,10 @@ function renderCreatorStyles() {
     neverWornToggle.type = "button";
     neverWornToggle.setAttribute("aria-pressed", creatorNeverWornOnly ? "true" : "false");
     card.appendChild(neverWornToggle);
+    const lowMaintenanceToggle = el("button", "creator-chip creator-low-maintenance-toggle" + (creatorLowMaintenanceOnly ? " is-active" : ""), "Low maintenance only");
+    lowMaintenanceToggle.type = "button";
+    lowMaintenanceToggle.setAttribute("aria-pressed", creatorLowMaintenanceOnly ? "true" : "false");
+    card.appendChild(lowMaintenanceToggle);
     const clearFilters = el("button", "creator-chip creator-clear", "Clear filters");
     clearFilters.type = "button";
     clearFilters.hidden = true;
@@ -1746,6 +1751,7 @@ function renderCreatorStyles() {
       row.dataset.search = [style.name, style.category, style.maintenance, style.tips].join(" ").toLowerCase();
       row.dataset.category = style.category;
       row.dataset.favourite = style.favourite ? "true" : "false";
+      row.dataset.maintenance = style.maintenance;
       row.dataset.worn = (Array.isArray(state.history) ? state.history : []).some((h) => h.styleId === style.id) ? "true" : "false";
       if (style.photoUrl) {
         const thumb = document.createElement("img");
@@ -1918,28 +1924,34 @@ function renderCreatorStyles() {
         const match = (!q || row.dataset.search.includes(q))
           && (creatorFilter === "all" || row.dataset.category === creatorFilter)
           && (!creatorFavouritesOnly || row.dataset.favourite === "true")
-          && (!creatorNeverWornOnly || row.dataset.worn !== "true");
+          && (!creatorNeverWornOnly || row.dataset.worn !== "true")
+          && (!creatorLowMaintenanceOnly || row.dataset.maintenance === "Low");
         row.hidden = !match;
         if (match) shown += 1;
       });
       noMatch.hidden = shown > 0;
       noMatch.textContent = creatorNeverWornOnly && mine.every((s) => (Array.isArray(state.history) ? state.history : []).some((h) => h.styleId === s.id))
         ? "You have worn all your styles at least once. Nice rotation!"
+        : creatorLowMaintenanceOnly && !mine.some((s) => s.maintenance === "Low")
+        ? "No low-maintenance styles of yours yet. Edit a style and set its maintenance to Low to see it here."
         : creatorFavouritesOnly && !mine.some((s) => s.favourite)
         ? "No favourite styles yet. Tap Favourite on a style to pin it here."
         : creatorFilter === "all"
           ? "No styles of yours match that search yet."
           : "No " + creatorFilter + " styles of yours match yet.";
-      listTitle.textContent = (q || creatorFilter !== "all" || creatorFavouritesOnly || creatorNeverWornOnly)
+      listTitle.textContent = (q || creatorFilter !== "all" || creatorFavouritesOnly || creatorNeverWornOnly || creatorLowMaintenanceOnly)
         ? "Your styles (" + shown + " of " + mine.length + ")"
         : "Your styles (" + mine.length + ")";
-      clearFilters.hidden = !(q || creatorFilter !== "all" || creatorFavouritesOnly || creatorNeverWornOnly);
+      clearFilters.hidden = !(q || creatorFilter !== "all" || creatorFavouritesOnly || creatorNeverWornOnly || creatorLowMaintenanceOnly);
     };
     clearFilters.addEventListener("click", () => {
       search.value = "";
       creatorFilter = "all";
       creatorFavouritesOnly = false;
       creatorNeverWornOnly = false;
+      creatorLowMaintenanceOnly = false;
+      lowMaintenanceToggle.classList.remove("is-active");
+      lowMaintenanceToggle.setAttribute("aria-pressed", "false");
       favToggle.classList.remove("is-active");
       favToggle.setAttribute("aria-pressed", "false");
       neverWornToggle.classList.remove("is-active");
@@ -1962,6 +1974,12 @@ function renderCreatorStyles() {
       creatorNeverWornOnly = !creatorNeverWornOnly;
       neverWornToggle.classList.toggle("is-active", creatorNeverWornOnly);
       neverWornToggle.setAttribute("aria-pressed", creatorNeverWornOnly ? "true" : "false");
+      applyCreatorFilter();
+    });
+    lowMaintenanceToggle.addEventListener("click", () => {
+      creatorLowMaintenanceOnly = !creatorLowMaintenanceOnly;
+      lowMaintenanceToggle.classList.toggle("is-active", creatorLowMaintenanceOnly);
+      lowMaintenanceToggle.setAttribute("aria-pressed", creatorLowMaintenanceOnly ? "true" : "false");
       applyCreatorFilter();
     });
     search.addEventListener("input", applyCreatorFilter);
