@@ -251,6 +251,7 @@ let creatorSort = "favourites";
 let creatorFavouritesOnly = false;
 let creatorNeverWornOnly = false;
 let creatorLowMaintenanceOnly = false;
+let creatorWithPhotoOnly = false;
 let tryOnPhotoFile = null;
 let tryOnPhotoUrl = "";
 let tryOnResultUrl = "";
@@ -1693,6 +1694,10 @@ function renderCreatorStyles() {
     lowMaintenanceToggle.type = "button";
     lowMaintenanceToggle.setAttribute("aria-pressed", creatorLowMaintenanceOnly ? "true" : "false");
     card.appendChild(lowMaintenanceToggle);
+    const withPhotoToggle = el("button", "creator-chip creator-with-photo-toggle" + (creatorWithPhotoOnly ? " is-active" : ""), "With photo only");
+    withPhotoToggle.type = "button";
+    withPhotoToggle.setAttribute("aria-pressed", creatorWithPhotoOnly ? "true" : "false");
+    card.appendChild(withPhotoToggle);
     const clearFilters = el("button", "creator-chip creator-clear", "Clear filters");
     clearFilters.type = "button";
     clearFilters.hidden = true;
@@ -1752,6 +1757,7 @@ function renderCreatorStyles() {
       row.dataset.category = style.category;
       row.dataset.favourite = style.favourite ? "true" : "false";
       row.dataset.maintenance = style.maintenance;
+      row.dataset.photo = style.photoUrl ? "true" : "false";
       row.dataset.worn = (Array.isArray(state.history) ? state.history : []).some((h) => h.styleId === style.id) ? "true" : "false";
       if (style.photoUrl) {
         const thumb = document.createElement("img");
@@ -1925,13 +1931,16 @@ function renderCreatorStyles() {
           && (creatorFilter === "all" || row.dataset.category === creatorFilter)
           && (!creatorFavouritesOnly || row.dataset.favourite === "true")
           && (!creatorNeverWornOnly || row.dataset.worn !== "true")
-          && (!creatorLowMaintenanceOnly || row.dataset.maintenance === "Low");
+          && (!creatorLowMaintenanceOnly || row.dataset.maintenance === "Low")
+          && (!creatorWithPhotoOnly || row.dataset.photo === "true");
         row.hidden = !match;
         if (match) shown += 1;
       });
       noMatch.hidden = shown > 0;
       noMatch.textContent = creatorNeverWornOnly && mine.every((s) => (Array.isArray(state.history) ? state.history : []).some((h) => h.styleId === s.id))
         ? "You have worn all your styles at least once. Nice rotation!"
+        : creatorWithPhotoOnly && !mine.some((s) => s.photoUrl)
+        ? "No styles with a photo yet. Edit a style and add a photo link to see it here."
         : creatorLowMaintenanceOnly && !mine.some((s) => s.maintenance === "Low")
         ? "No low-maintenance styles of yours yet. Edit a style and set its maintenance to Low to see it here."
         : creatorFavouritesOnly && !mine.some((s) => s.favourite)
@@ -1939,10 +1948,10 @@ function renderCreatorStyles() {
         : creatorFilter === "all"
           ? "No styles of yours match that search yet."
           : "No " + creatorFilter + " styles of yours match yet.";
-      listTitle.textContent = (q || creatorFilter !== "all" || creatorFavouritesOnly || creatorNeverWornOnly || creatorLowMaintenanceOnly)
+      listTitle.textContent = (q || creatorFilter !== "all" || creatorFavouritesOnly || creatorNeverWornOnly || creatorLowMaintenanceOnly || creatorWithPhotoOnly)
         ? "Your styles (" + shown + " of " + mine.length + ")"
         : "Your styles (" + mine.length + ")";
-      clearFilters.hidden = !(q || creatorFilter !== "all" || creatorFavouritesOnly || creatorNeverWornOnly || creatorLowMaintenanceOnly);
+      clearFilters.hidden = !(q || creatorFilter !== "all" || creatorFavouritesOnly || creatorNeverWornOnly || creatorLowMaintenanceOnly || creatorWithPhotoOnly);
     };
     clearFilters.addEventListener("click", () => {
       search.value = "";
@@ -1950,6 +1959,9 @@ function renderCreatorStyles() {
       creatorFavouritesOnly = false;
       creatorNeverWornOnly = false;
       creatorLowMaintenanceOnly = false;
+      creatorWithPhotoOnly = false;
+      withPhotoToggle.classList.remove("is-active");
+      withPhotoToggle.setAttribute("aria-pressed", "false");
       lowMaintenanceToggle.classList.remove("is-active");
       lowMaintenanceToggle.setAttribute("aria-pressed", "false");
       favToggle.classList.remove("is-active");
@@ -1980,6 +1992,12 @@ function renderCreatorStyles() {
       creatorLowMaintenanceOnly = !creatorLowMaintenanceOnly;
       lowMaintenanceToggle.classList.toggle("is-active", creatorLowMaintenanceOnly);
       lowMaintenanceToggle.setAttribute("aria-pressed", creatorLowMaintenanceOnly ? "true" : "false");
+      applyCreatorFilter();
+    });
+    withPhotoToggle.addEventListener("click", () => {
+      creatorWithPhotoOnly = !creatorWithPhotoOnly;
+      withPhotoToggle.classList.toggle("is-active", creatorWithPhotoOnly);
+      withPhotoToggle.setAttribute("aria-pressed", creatorWithPhotoOnly ? "true" : "false");
       applyCreatorFilter();
     });
     search.addEventListener("input", applyCreatorFilter);
