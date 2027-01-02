@@ -1706,13 +1706,13 @@ function renderCreatorStyles() {
     const sortSelect = document.createElement("select");
     sortSelect.className = "creator-sort";
     sortSelect.setAttribute("aria-label", "Sort your creator styles");
-    [["favourites", "Favourites first"], ["newest", "Newest first"], ["name", "Name A–Z"], ["maintenance", "Easiest upkeep first"], ["worn", "Most worn first"], ["least", "Least worn first"], ["recent", "Recently worn first"], ["stale", "Not worn for longest"], ["lasting", "Longest-lasting first"]].forEach(([value, label]) => {
+    [["favourites", "Favourites first"], ["newest", "Newest first"], ["name", "Name A–Z"], ["maintenance", "Easiest upkeep first"], ["worn", "Most worn first"], ["least", "Least worn first"], ["recent", "Recently worn first"], ["stale", "Not worn for longest"], ["lasting", "Longest-lasting first"], ["shortest", "Shortest-lasting first"]].forEach(([value, label]) => {
       const opt = document.createElement("option");
       opt.value = value;
       opt.textContent = label;
       sortSelect.appendChild(opt);
     });
-    if (!["favourites", "newest", "name", "maintenance", "worn", "least", "recent", "stale", "lasting"].includes(creatorSort)) creatorSort = "favourites";
+    if (!["favourites", "newest", "name", "maintenance", "worn", "least", "recent", "stale", "lasting", "shortest"].includes(creatorSort)) creatorSort = "favourites";
     sortSelect.value = creatorSort;
     sortSelect.addEventListener("change", () => {
       creatorSort = sortSelect.value;
@@ -1750,6 +1750,12 @@ function renderCreatorStyles() {
     };
     mine.slice().sort((a, b) => {
       if (creatorSort === "lasting") return (lastsDays(b) - lastsDays(a)) || a.name.localeCompare(b.name);
+      // Quick-change helper: shortest wear first; no-duration styles (-1) stay last.
+      if (creatorSort === "shortest") {
+        const da = lastsDays(a), db = lastsDays(b);
+        if (da < 0 || db < 0) return (da < 0) - (db < 0) || a.name.localeCompare(b.name);
+        return (da - db) || a.name.localeCompare(b.name);
+      }
       if (creatorSort === "recent") return (lastWornTime(b) - lastWornTime(a)) || a.name.localeCompare(b.name);
       // Rotation helper: never-worn styles (0) first, then longest since last worn.
       if (creatorSort === "stale") return (lastWornTime(a) - lastWornTime(b)) || a.name.localeCompare(b.name);
